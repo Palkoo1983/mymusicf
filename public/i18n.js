@@ -412,7 +412,7 @@
   }
 
   function updateHead(lang){
-    document.documentElement.lang = lang === 'en' ? 'en' : 'hu';
+    if (document.documentElement.lang !== lang) document.documentElement.lang = lang;
     document.documentElement.dataset.uiLang = lang;
     document.title = lang === 'en'
       ? 'The gift that makes the room fall silent | EnZenem.hu'
