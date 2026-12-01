@@ -402,6 +402,17 @@ html body #order .examples .chip:focus {
 <link rel="stylesheet" href="responsive.css?v=20261109-common-vinyl">
 <script src="media-lite.js?v=20261109" defer></script>
 <link rel="stylesheet" href="/cross-service.css?v=20261109">
+<style>
+#song-finder { max-width: 38rem; margin: 1rem auto; }
+#song-finder summary { cursor: pointer; font-weight: 700; padding: .7rem; }
+#song-finder .finder-body { display: grid; gap: .85rem; text-align: left; }
+#song-finder label { display: grid; gap: .35rem; }
+#song-finder select, #song-finder textarea { width: 100%; box-sizing: border-box; padding: .65rem; }
+#song-finder button { cursor: pointer; padding: .75rem; }
+#song-finder iframe { width: 100%; aspect-ratio: 16 / 9; border: 0; }
+#song-finder a { justify-self: start; }
+</style>
+<script src="/song-finder.js" defer></script>
 </head>
 <body class="gold-theme">
   <!-- VIDEO PANEL (méret fix, pozíció JS számolja) -->
@@ -541,6 +552,10 @@ function stopVideo(btn) {
         <span>Személyes alkotói munka</span>
       </div>
       <a class="bundle-cta" href="#order" data-jump="order">Kérem a két dalomat</a>
+      <details id="song-finder">
+        <summary>Kinek adnál egy dalt? Hallgass bele!</summary>
+        <div class="finder-body"></div>
+      </details>
       <p class="bundle-small">48 órás alapkézbesítés · 24 vagy 6 óra felárért · Biztonságos bankkártyás fizetés</p>
     </section>
     <aside class="christmas-campaign" aria-label="Karácsonyi akció és nyereményjáték">
