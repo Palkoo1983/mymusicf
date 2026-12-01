@@ -18,6 +18,14 @@ for(const {width,samsung} of [...[360,390,768,1024,1440].map(width=>({width,sams
   return route.fulfill({body:fs.readFileSync(file),contentType:types[ext]||'application/octet-stream'});
  });
  await page.goto('http://localhost/');await page.waitForTimeout(200);
+ const finder = page.getByRole('dialog', { name: 'Kinek adnál egy dalt?' });
+ await finder.getByRole('button', { name: 'A családomnak' }).click();
+ const dialog = page.locator('#song-finder');
+ await dialog.getByRole('button', { name: 'Karácsonyi meglepetésnek' }).click();
+ const player = dialog.locator('iframe');
+ assert.equal(new URL(await player.getAttribute('src')).pathname, '/embed/QBe5Gptx9uw');
+ await dialog.getByRole('button', { name: 'Bezárás ×' }).click();
+ await dialog.waitFor({ state: 'hidden' });
  const hint=page.locator('#novabot .nb-hint button');if(await hint.count())await hint.click();
  if(await page.locator('#consentAccept').isVisible())await page.locator('#consentAccept').click();
  assert.equal(await page.locator('iframe[src*="youtube"]').count(),0);
