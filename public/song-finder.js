@@ -1,6 +1,8 @@
 (() => {
   const box = document.getElementById('song-finder');
-  const summary = box.querySelector('summary');
+  const heading = box.querySelector('h2');
+  const opener = document.getElementById('open-song-finder');
+  const close = box.querySelector('.finder-close');
   const body = box.querySelector('.finder-body');
   const brief = document.querySelector('#orderForm [name="brief"]');
   const routes = [
@@ -27,47 +29,48 @@
     if (text) node.textContent = text;
     return node;
   }
-  function selectField(label, items, selected, change) {
-    const field = element('label', label);
-    const select = element('select');
-    select.add(new Option(locale() ? 'Choose…' : 'Válassz…', '-1'));
-    items.forEach((item, index) => select.add(new Option(item[locale()], String(index))));
-    select.value = String(selected);
-    select.onchange = () => change(Number(select.value));
-    field.append(select);
-    body.append(field);
-    return select;
+  function action(text, handler) {
+    const button = element('button', text);
+    button.type = 'button';
+    button.onclick = handler;
+    body.append(button);
+  }
+  function showStep() {
+    render();
+    box.scrollTop = 0;
+    heading.focus();
   }
   function render() {
     const en = locale();
-    summary.textContent = en ? 'Who would you give a song to? Listen to an example' : 'Kinek adnál egy dalt? Hallgass bele!';
+    opener.textContent = en ? 'Find a gift song' : 'Dalajánló megnyitása';
+    close.textContent = en ? 'Close ×' : 'Bezárás ×';
     body.replaceChildren();
-    selectField(en ? 'Who is it for?' : 'Kinek szánod?', routes, group, index => {
-      group = index;
-      choice = group >= 0 && routes[group][2].length === 1 ? 0 : -1;
-      render();
-      (body.querySelectorAll('select')[1] || body.querySelector('h3') || body.querySelector('select')).focus();
-    });
-    if (group < 0) return;
+    if (group < 0) {
+      heading.textContent = en ? 'Who would you give a song to?' : 'Kinek adnál egy dalt?';
+      routes.forEach((route, index) => action(route[en], () => {
+        group = index;
+        choice = route[2].length === 1 ? 0 : -1;
+        showStep();
+      }));
+      return;
+    }
     const songs = routes[group][2];
-    if (songs.length > 1) selectField(en ? 'What would you like to say?' : 'Mit szeretnél elmondani vele?', songs, choice, index => {
-      choice = index;
-      render();
-      (body.querySelector('h3') || body.querySelectorAll('select')[1]).focus();
-    });
-    if (choice < 0) return;
+    if (choice < 0) {
+      heading.textContent = en ? 'What would you like to say?' : 'Mit szeretnél elmondani vele?';
+      songs.forEach((song, index) => action(song[en], () => {
+        choice = index;
+        showStep();
+      }));
+      action(en ? 'Back' : 'Vissza', () => { group = -1; showStep(); });
+      return;
+    }
     const song = songs[choice];
-    const title = element('h3', song[2]);
-    title.tabIndex = -1;
-    const play = element('button', en ? 'Play this song' : 'Belehallgatok');
-    play.type = 'button';
-    play.onclick = () => {
-      const frame = element('iframe');
-      frame.title = song[2];
-      frame.src = 'https://www.youtube-nocookie.com/embed/' + song[3] + '?autoplay=1&playsinline=1&rel=0';
-      frame.allow = 'autoplay; encrypted-media; fullscreen';
-      play.replaceWith(frame);
-    };
+    heading.textContent = song[2];
+    const frame = element('iframe');
+    frame.title = song[2];
+    frame.src = 'https://www.youtube-nocookie.com/embed/' + song[3] + '?playsinline=1&rel=0';
+    frame.allow = 'autoplay; encrypted-media; fullscreen';
+    frame.allowFullscreen = true;
     const external = element('a', 'YouTube ↗');
     external.href = 'https://www.youtube.com/watch?v=' + song[3];
     external.target = '_blank';
@@ -84,6 +87,7 @@
     order.href = '#order';
     order.dataset.jump = 'order';
     order.onclick = () => {
+      box.close();
       const context = [routes[group][en], song[en], (en ? 'Reference song: ' : 'Mintadal: ') + song[2], memory.trim()].filter(Boolean).join('\n');
       const current = brief.value;
       const original = lastBrief && current.endsWith(lastBrief) ? current.slice(0, -lastBrief.length) : current;
@@ -94,9 +98,28 @@
         brief.dispatchEvent(new Event('input', { bubbles: true }));
       }
     };
-    body.append(title, play, external, label, order);
+    body.append(frame, external, label, order);
+    action(en ? 'Choose another song' : 'Másik dalt keresek', () => {
+      group = choice = -1;
+      showStep();
+    });
   }
-  box.addEventListener('toggle', () => { if (!box.open && body.querySelector('iframe')) render(); });
-  new MutationObserver(render).observe(document.documentElement, { attributes: true, attributeFilter: ['lang'] });
-  render();
+  function openFinder() {
+    render();
+    box.showModal();
+    heading.focus();
+  }
+  close.onclick = () => box.close();
+  box.addEventListener('close', () => {
+    body.replaceChildren();
+    group = choice = -1;
+  });
+  opener.onclick = openFinder;
+  new MutationObserver(() => {
+    if (box.open) render();
+    else opener.textContent = locale() ? 'Find a gift song' : 'Dalajánló megnyitása';
+  }).observe(document.documentElement, { attributes: true, attributeFilter: ['lang'] });
+  if (!location.hash && !location.search) openFinder();
+  else if (!location.hash && !new URLSearchParams(location.search).has('s') &&
+    Array.from(new URLSearchParams(location.search).keys()).every(key => /^(utm_|fbclid$|gclid$|ttclid$)/.test(key))) openFinder();
 })();
