@@ -71,6 +71,7 @@
     frame.src = 'https://www.youtube-nocookie.com/embed/' + song[3] + '?playsinline=1&rel=0';
     frame.allow = 'autoplay; encrypted-media; fullscreen';
     frame.allowFullscreen = true;
+    frame.referrerPolicy = 'strict-origin-when-cross-origin';
     const external = element('a', 'YouTube ↗');
     external.href = 'https://www.youtube.com/watch?v=' + song[3];
     external.target = '_blank';
@@ -115,7 +116,11 @@
     group = choice = -1;
   });
   opener.onclick = openFinder;
+  let lastLocale = locale();
   new MutationObserver(() => {
+    const currentLocale = locale();
+    if (currentLocale === lastLocale) return;
+    lastLocale = currentLocale;
     if (box.open) render();
     else opener.textContent = locale() ? 'Find a gift song' : 'Dalajánló megnyitása';
   }).observe(document.documentElement, { attributes: true, attributeFilter: ['lang'] });
