@@ -411,6 +411,14 @@ html body #order .examples .chip:focus {
 #song-finder button { cursor: pointer; padding: .75rem; }
 #song-finder iframe { width: 100%; aspect-ratio: 16 / 9; border: 0; }
 #song-finder a { justify-self: start; }
+#song-finder { width: min(38rem, calc(100% - 1rem)); box-sizing: border-box; }
+#song-finder .finder-body { grid-template-columns: minmax(0, 1fr); }
+#song-finder select, #song-finder textarea, #song-finder iframe { min-width: 0; max-width: 100%; }
+@media (max-width: 640px) {
+  #song-finder { padding: .8rem; }
+  #song-finder :is(select, textarea, button) { font-size: 16px; min-height: 46px; }
+  #song-finder a { display: inline-flex; align-items: center; min-height: 44px; }
+}
 </style>
 <script src="/song-finder.js" defer></script>
 </head>
@@ -540,6 +548,10 @@ function stopVideo(btn) {
   </header>
 
   <main>
+      <details class="bundle-hero" id="song-finder" open>
+        <summary>Kinek adnál egy dalt? Hallgass bele!</summary>
+        <div class="finder-body"></div>
+      </details>
 
 
     <section class="bundle-hero" aria-labelledby="bundle-title">
@@ -552,10 +564,7 @@ function stopVideo(btn) {
         <span>Személyes alkotói munka</span>
       </div>
       <a class="bundle-cta" href="#order" data-jump="order">Kérem a két dalomat</a>
-      <details id="song-finder">
-        <summary>Kinek adnál egy dalt? Hallgass bele!</summary>
-        <div class="finder-body"></div>
-      </details>
+
       <p class="bundle-small">48 órás alapkézbesítés · 24 vagy 6 óra felárért · Biztonságos bankkártyás fizetés</p>
     </section>
     <aside class="christmas-campaign" aria-label="Karácsonyi akció és nyereményjáték">
