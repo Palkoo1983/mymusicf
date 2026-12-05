@@ -73,6 +73,9 @@ function initTabs() {
       b.classList.toggle('active', on);
     });
 
+    // Apply the clips layout before measuring the next panel's scroll position.
+    document.body.classList.toggle('clip-active', targetId === 'videoclips');
+
     if (targetId === 'order') setTimeout(initBriefHelper, 50);
 
     // fókusz az új panel címsorára
