@@ -423,6 +423,15 @@ html body #order .examples .chip:focus {
 #song-finder a.bundle-cta { color: #18130a; justify-content: center; }
 </style>
 <script src="/song-finder.js?v=stable2" defer></script>
+<style>
+.musical-premiere { box-sizing:border-box; width:min(100%, 68rem); margin:0 auto 1rem; padding:.9rem clamp(.9rem,3vw,2rem); display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:.7rem 1.4rem; border:1px solid #b89052; border-radius:14px; background:linear-gradient(110deg,#161725,#312438); color:#fff3dd; }
+.musical-premiere strong { display:block; font-size:clamp(1.05rem,2.4vw,1.35rem); }
+.musical-premiere time { color:#f1d8ae; font-size:.94rem; }
+.musical-premiere a { display:inline-flex; align-items:center; justify-content:center; min-height:44px; padding:0 1.1rem; border-radius:24px; background:#ffdf9c; color:#21190d; font-weight:700; text-decoration:none; }
+.musical-premiere a:is(:hover,:focus-visible) { background:#fff0cd; text-decoration:underline; }
+.musical-premiere [lang="en"], html:lang(en) .musical-premiere [lang="hu"] { display:none; }
+html:lang(en) .musical-premiere [lang="en"] { display:inline; }
+</style>
 </head>
 <body class="gold-theme">
   <!-- VIDEO PANEL (méret fix, pozíció JS számolja) -->
@@ -550,6 +559,13 @@ function stopVideo(btn) {
   </header>
 
   <main>
+    <aside class="musical-premiere">
+      <div>
+        <strong><span lang="hu">EnZenem · Egy világ, ahol érezni bűn</span><span lang="en">EnZenem · A world where feeling is a crime</span></strong>
+        <time datetime="2026-12-11T20:00:00+01:00"><span lang="hu">YouTube-premier · 2026. december 11., péntek 20:00</span><span lang="en">YouTube premiere · Friday, 11 December 2026 at 20:00 CET</span></time>
+      </div>
+      <a href="https://www.youtube.com/watch?v=y4k08WyR-Oc" target="_blank" rel="noopener noreferrer"><span lang="hu">Sci-fi musical megtekintése ↗</span><span lang="en">Watch the sci-fi musical ↗</span></a>
+    </aside>
       
 
 
