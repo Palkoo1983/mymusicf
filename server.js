@@ -1,5 +1,6 @@
 import { registerClipRoutes } from './clipQuotes.js';
 import { registerNovaChat } from './novaChat.js';
+import { registerWheel, reserve, checkoutAmount } from './wheel.js';
 import express from 'express';
 import cors from 'cors';
 import nodemailer from 'nodemailer';
@@ -9,7 +10,6 @@ import fs from 'fs';
 import PDFDocument from 'pdfkit';
 import crypto from 'crypto';
 import {
-  computeOrderTotal,
   normalizeOrderForPayment,
   responseJsonPreservingOrderCode,
   validateVivaTransaction
@@ -427,6 +427,7 @@ app.use(express.static('public'));
 app.use(express.urlencoded({ extended: true, limit: '64kb' }));
 registerNovaChat(app);
 registerClipRoutes(app);
+registerWheel(app, rateLimit, requestIp);
 
 /* ----------------- Simple rate-limit -------------------- */
 const hitMap = new Map();
@@ -695,6 +696,7 @@ async function verifyVivaPayment({ transactionId, orderCode, expectedAmount }) {
    VIVA SMART CHECKOUT – FIZETÉS INDÍTÁSA (CREATE)
 ========================================================== */
 app.post("/api/payment/create", async (req, res) => {
+  let reservation;
   try {
     if (!rateLimit('payment-create:' + requestIp(req), 10 * 60 * 1000, 10)) {
       return res.status(429).json({ ok: false, message: 'Túl sok fizetési próbálkozás. Kérjük, próbáld meg később.' });
@@ -710,7 +712,9 @@ app.post("/api/payment/create", async (req, res) => {
     const enzRef = makeEnzRef();
 
     // ------ Ár kiszámítása (a saját szabályod szerint) ------
-    const total = computeOrderTotal(data);
+    reservation = reserve(data);
+    if (!reservation) return res.status(409).json({ code:'DRAW_INVALID', message:'A kedvezmény nem érvényes. Fizetés nem indult.' });
+    const { total } = reservation;
 
     console.log(
       `[VIVA CREATE] Fizetés indítva: ${total} Ft | Csomag: ${data.package}`
@@ -751,6 +755,7 @@ app.post("/api/payment/create", async (req, res) => {
 
     const orderCode = String(orderJson?.orderCode || '').trim();
     if (!orderRes.ok || !/^\d{16}$/.test(orderCode)) {
+      reservation.release();
       console.error("VIVA ORDER ERROR:", orderJson);
       return res.status(502).json({
         ok: false,
@@ -758,9 +763,11 @@ app.post("/api/payment/create", async (req, res) => {
       });
     }
 
+    reservation.commit();
     const securedOrder = {
       ...data,
       __payment_order_code: orderCode,
+      __wheel: reservation.percent,
       __payment_amount: total
     };
 
@@ -778,6 +785,7 @@ app.post("/api/payment/create", async (req, res) => {
       total,
     });
   } catch (err) {
+    reservation?.release();
     console.error("[VIVA CREATE ERROR]", err);
     res
       .status(500)
@@ -833,7 +841,7 @@ app.get("/api/payment/success", async (req, res) => {
 
   let expectedAmount;
   try {
-    expectedAmount = computeOrderTotal(o);
+    expectedAmount = checkoutAmount(o, o.__wheel);
   } catch (error) {
     console.warn('[PAYMENT VERIFY] Érvénytelen tárolt árparaméter:', error?.message || error);
     return res.status(400).send('A rendelés áradatai nem ellenőrizhetők. A rendelést nem továbbítottuk.');
@@ -907,7 +915,7 @@ app.get("/api/payment/success", async (req, res) => {
     const format =
       pkg === "video" ? "MP4" : pkg === "premium" ? "WAV" : "MP3";
 
-    const amount = computeOrderTotal(o); // Ft-ban, ezt adjuk a számlához
+    const amount = expectedAmount; // Ft-ban, ezt adjuk a számlához
     const safeDeliveryLabel = escapeHtml(english
       ? (o.delivery_extra === '6500' ? '6 hours' : o.delivery_extra === '3000' ? '24 hours' : '48 hours')
       : deliveryLabel);
@@ -923,7 +931,7 @@ app.get("/api/payment/success", async (req, res) => {
       <h2>Thank you for your order!</h2>
       <p>Your payment has been verified. We will personally review your brief and create your package with AI assistance and human creative direction.</p>
       <ul><li><b>Your package:</b> 2 complete song versions in ${format} + PDF lyrics</li>
-      <li><b>Delivery:</b> ${safeDeliveryLabel}</li></ul>
+      <li><b>Delivery:</b> ${safeDeliveryLabel}</li><li>Paid: ${amount} HUF${o.__wheel ? ' (−'+o.__wheel+'%)' : ''}</li></ul>
       <p>Both versions and the PDF will arrive by email as attachments or download links within the selected deadline. Choose your favourite or use both under our Terms. For instrumental orders, the PDF contains the title and a personal message.</p>
       <p>This is your order confirmation; the finished songs and PDF will follow after we create them.</p>
       <p>Questions? Contact info@enzenem.hu.<br>EnZenem.hu</p>
@@ -931,7 +939,7 @@ app.get("/api/payment/success", async (req, res) => {
       <h2>Köszönjük a rendelésedet!</h2>
       <p>A fizetésedet ellenőriztük. A leírásodat személyesen átnézzük, és AI segítségével, emberi alkotói munkával készítjük el a csomagodat.</p>
       <ul><li><b>A csomagod:</b> 2 teljes dalváltozat ${format} formátumban + PDF-dalszöveg</li>
-      <li><b>Kézbesítés:</b> ${safeDeliveryLabel}</li></ul>
+      <li><b>Kézbesítés:</b> ${safeDeliveryLabel}</li><li>Fizetve: ${amount} Ft${o.__wheel ? ' (−'+o.__wheel+'%)' : ''}</li></ul>
       <p>Mindkét változatot és a PDF-et e-mailben, mellékletként vagy letöltési linken kapod meg a választott határidőn belül. Válaszd a kedvencedet, vagy használd mindkettőt az ÁSZF szerint. Instrumentális rendelésnél a PDF a címet és a személyes üzenetet tartalmazza.</p>
       <p>Ez a rendelés visszaigazolása; a kész dalokat és a PDF-et az elkészítés után küldjük.</p>
       <p>Kérdésed van? Írj az info@enzenem.hu címre.<br>EnZenem.hu</p>
@@ -951,6 +959,7 @@ app.get("/api/payment/success", async (req, res) => {
       <li><b>Ének:</b> ${safeVocal}</li>
       <li><b>Nyelv:</b> ${safeLanguage}</li>
       <li><b>Kézbesítési idő:</b> ${safeDeliveryLabel}</li>
+      ${o.__wheel ? '<li>Szerencsekerék: −' + o.__wheel + '%</li>' : ''}
       <li><b>Összeg:</b> ${amount} Ft</li>
     </ul>
     <p><b>Brief:</b><br/>${safeBrief}</p>

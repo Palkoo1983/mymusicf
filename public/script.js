@@ -449,21 +449,27 @@ document.addEventListener('DOMContentLoaded', () => {
 
   const formatFt = (n) => (Number(n)||0).toLocaleString('hu-HU') + ' Ft';
 
+  window.enzFullPrice = () => (basePrices[pkgSel.value] || 0) + Number(hiddenExtra.value || 0);
+  window.addEventListener('wheel-change', updatePriceLabel);
   function updatePriceLabel() {
-    const pkg   = pkgSel.value;
-    const extra = parseInt(hiddenExtra.value || '0', 10);
-    const base  = basePrices[pkg] || 0;
-    const total = base + extra;
-
-    submitBtn.style.transition = 'opacity 0.25s ease';
-    submitBtn.style.opacity = '0';
-    setTimeout(() => {
-      submitBtn.innerHTML = `<span class="gold-text">Megrendelés – ${formatFt(total)}</span>`;
-      submitBtn.style.opacity = '1';
-      submitBtn.classList.remove('price-update');
-      void submitBtn.offsetWidth; // force reflow
-      submitBtn.classList.add('price-update');
-    }, 200);
+    const full = window.enzFullPrice();
+    const wheel = window.EnzWheel;
+    const total = wheel?.quote(full) ?? full;
+    const banner = document.getElementById('wheel-saving');
+    if (banner) {
+      banner.hidden = !wheel?.percent && !wheel?.expired;
+      banner.textContent = wheel?.percent ? (document.documentElement.lang === 'en' ? 'Saved ' : 'Megtakarítás: ') +
+        formatFt(full-total) + ' (−' + wheel.percent + '%)' : (wheel?.expired ? (document.documentElement.lang === 'en' ? 'Discount expired. Check your total.' : 'A kedvezmény lejárt. Ellenőrizd a végösszeget!') : '');
+    }
+    const label = document.createElement('span');
+    label.className = 'gold-text';
+    label.textContent = (document.documentElement.lang === 'en' ? 'Order – ' : 'Megrendelés – ') +
+      formatFt(total) + (wheel?.percent ? ' (−' + wheel.percent + '%)' : '');
+    submitBtn.replaceChildren(label);
+    submitBtn.dataset.total = String(total);
+    submitBtn.classList.remove('price-update');
+    void submitBtn.offsetWidth;
+    submitBtn.classList.add('price-update');
   }
 
   function setActive(btn) {

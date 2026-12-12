@@ -42,6 +42,7 @@
     const payload = ct.includes('application/json')
       ? await r.json().catch(()=>({}))
       : await r.text().catch(()=>'');
+    if (payload?.code === 'DRAW_INVALID') { window.EnzWheel?.forget(); return { expired:true }; }
     if(!r.ok) throw new Error(typeof payload === 'string' ? payload : (payload.message || payload.error || 'Request failed'));
     return payload || {};
   }
@@ -80,6 +81,12 @@ form.addEventListener('submit', async (e) => {
   invoice_address: (form.querySelector('[name=invoice_address]') || {}).value || ''
   };
 
+  const wheel = window.EnzWheel;
+  if (wheel && (!window.enzFullPrice || !wheel.attach(data,window.enzFullPrice()))) {
+    IN_FLIGHT = false;
+    showFeedback(wheel.spinning ? 'Várd meg a pörgetés végét.' : 'Ellenőrizd újra az árat. Fizetés nem indult.',false);
+    return;
+  }
   const submitBtn = form.querySelector('button[type=submit], [type=submit]');
   if (submitBtn) {
     submitBtn.disabled = true;
@@ -94,7 +101,9 @@ form.addEventListener('submit', async (e) => {
     // 🟢 2️⃣ Fizetési folyamat indítása
   const res = await postJSON('/api/payment/create', data);
 
-if (res.payUrl) {
+if (res.expired || (data.wheelToken && data.quotedTotal !== res.total)) {
+  showFeedback('A kedvezmény már nem érvényes. Fizetés nem indult. Ellenőrizd az árat!',false);
+} else if (res.payUrl) {
   showFeedback('Átirányítás a fizetési oldalra...', true);
   window.location.href = res.payUrl;
 } else {
@@ -108,7 +117,7 @@ if (res.payUrl) {
   } finally {
     if (submitBtn) {
       submitBtn.disabled = false;
-      submitBtn.textContent = submitBtn.dataset.prevText || 'Megrendelés';
+      window.dispatchEvent(new Event('wheel-change'));
     }
     IN_FLIGHT = false;
   }

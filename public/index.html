@@ -418,11 +418,21 @@ html body #order .examples .chip:focus {
 #song-finder button:focus-visible, #song-finder a:focus-visible { outline: 3px solid #ffd275; outline-offset: 2px; }
 #song-finder label { display: grid; gap: .35rem; }
 #song-finder textarea { width: 100%; box-sizing: border-box; font-size: 16px; }
+#song-finder video {display:block;width:100%;height:clamp(200px,43dvh,480px);background:#100f0e;border-radius:12px;object-fit:contain}
+#song-finder .spin-offer {background:linear-gradient(115deg,#ffe7a4,#e8b65b);color:#281b0e;font-weight:750;border-color:#ffdf8d}
+#song-finder .spin-offer::before {content:'✦';margin-right:.5rem}
+#song-finder .spin-terms {font-size:.84rem;line-height:1.4;color:#e3d3b9;margin:0 0 .45rem}
+.spin-wrap {position:relative;width:min(78%,31vh,280px);margin:14px auto;aspect-ratio:1}
+.spin-wrap::after {content:'';position:absolute;top:-12px;left:50%;transform:translateX(-50%);border:12px solid transparent;border-top:24px solid #fff4d4;filter:drop-shadow(0 2px 3px #241603)}
+.spin-disk {position:absolute;inset:0;border:5px solid #f6cf7f;border-radius:50%;box-shadow:0 0 0 4px #785526,0 8px 26px #100a07;background:conic-gradient(from -15deg,#ffdb80 30deg,#493349 30deg 60deg,#6a4c33 60deg 90deg,#493349 90deg 120deg,#267268 120deg 150deg,#493349 150deg 180deg,#6a4c33 180deg 210deg,#493349 210deg 240deg,#267268 240deg 270deg,#493349 270deg 300deg,#6a4c33 300deg 330deg,#493349 330deg)}
+.spin-disk span {position:absolute;inset:0;text-align:center;padding-top:8%;color:white;font:bold clamp(.78rem,2vh,1.05rem) system-ui}
+.spin-disk span:first-child {color:#35210a}
+.spin-disk::after {content:'♫';position:absolute;inset:36%;display:grid;place-items:center;background:#211d18;border:3px solid #ffd987;color:#ffd987;border-radius:50%;font:1.6rem Georgia}
 #song-finder iframe { display: block; width: 100%; aspect-ratio: 16 / 9; border: 0; }
 #song-finder a { color: #ffe0a2; min-height: 44px; display: flex; align-items: center; }
 #song-finder a.bundle-cta { color: #18130a; justify-content: center; }
 </style>
-<script src="/song-finder.js?v=stable2" defer></script>
+<script src="/song-finder.js?v=wheel1" defer></script>
 <style>
 .musical-premiere { box-sizing:border-box; width:min(100%, 68rem); margin:0 auto 1rem; padding:.9rem clamp(.9rem,3vw,2rem); display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:.7rem 1.4rem; border:1px solid #b89052; border-radius:14px; background:linear-gradient(110deg,#161725,#312438); color:#fff3dd; }
 .musical-premiere strong { display:block; font-size:clamp(1.05rem,2.4vw,1.35rem); }
@@ -996,7 +1006,8 @@ function stopVideo(btn) {
           </label>
         </div>
         <div class="actions">
-          <button class="primary" type="submit"><span class="gold-text">Megrendelés leadása</span></button>
+          <p id="wheel-saving" role="status" hidden></p>
+<button class="primary" type="submit"><span class="gold-text">Megrendelés leadása</span></button>
           <span class="form-status gold-text" id="orderStatus"></span>
         </div>
       </form>
@@ -1278,7 +1289,7 @@ function stopVideo(btn) {
 
   <link rel="stylesheet" href="video-clips.css?v=230">
   <script src="video-clips.js?v=20261109" defer></script>
-  <script src="script.js?v=20261109-common-vinyl"></script>
+  <script src="script.js?v=wheel1"></script>
 
 <script src="/assets/novabot/novabot.js?v=20261017-chat-hint"></script>
 
@@ -1411,7 +1422,7 @@ initOrderChipPatch();
 
 
 
-<script src="/enzenem-generate.js?v=20261017-chat"></script>
+<script src="/enzenem-generate.js?v=wheel1"></script>
   
 <script>
 document.querySelectorAll('.vinyl-tabs .tab').forEach(btn=>{
