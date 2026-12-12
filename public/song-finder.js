@@ -43,7 +43,24 @@
   }
   let draw, wheelOpen = false, spinning = false, spent = false, failed = false, epoch = 0, timer;
   const sectors = [20,5,5,5,10,5,5,5,10,5,5,5];
-  const change = () => window.dispatchEvent(new Event('wheel-change'));
+  const record = document.getElementById('record-wheel');
+  const shortcut = document.getElementById('record-finder');
+  function syncRecord() {
+    if (!record || !shortcut) return;
+    const en = locale();
+    shortcut.textContent = en ? 'Find a song' : 'Dalajánló';
+    record.disabled = spent && !draw;
+    const label = draw ? (en ? 'Your discount: ' : 'Kedvezményed: ') + draw.percent + '%' :
+      spent ? (en ? 'Spin ended' : 'Pörgetés lezárult') :
+      spinning ? (en ? 'Spinning…' : 'Forog a kerék…') :
+      (en ? 'Spin for 5–20% off' : 'Pörgess 5–20%-ért!');
+    record.querySelector('#record-offer').textContent = label;
+    record.title = draw ? validText(en) : (en ? 'Discount wheel' : 'Kedvezménykerék');
+  }
+  const change = () => {
+    syncRecord();
+    window.dispatchEvent(new Event('wheel-change'));
+  };
   function validText(en) {
     const until = new Date(draw.until).toLocaleTimeString(en ? 'en-GB' : 'hu-HU',{hour:'2-digit',minute:'2-digit'});
     return en ? 'Until ' + until + ' on this page only. Leaving or reloading cancels it.' :
@@ -81,6 +98,7 @@
     if (draw || spinning || spent) return showStep();
     const id = ++epoch, start = Date.now();
     spinning = true; failed = false;
+    syncRecord();
     showStep();
     try {
       const r = await fetch('/api/wheel/spin',{method:'POST',headers:{'Content-Type':'application/json'},body:'{}',signal:window.AbortSignal?.timeout?.(12000)});
@@ -112,7 +130,7 @@
     heading.textContent = draw ? (en ? 'You won ' : 'Kedvezményed: ') + draw.percent + '%' :
       failed ? (en ? 'Spin unavailable' : 'A pörgetés most nem elérhető') : (en ? 'Spinning…' : 'Forog a szerencsekerék…');
     const wrap = element('div'), disk = element('div');
-    wrap.className = 'spin-wrap'; disk.className = 'spin-disk';
+    wrap.className = 'prize-wheel'; disk.className = 'spin-disk';
     wrap.setAttribute('aria-hidden','true');
     sectors.forEach((v,i)=>{
       const label = element('span', v+'%');
@@ -233,11 +251,20 @@
     wheelOpen = false;
   });
   opener.onclick = openFinder;
+  if (shortcut) shortcut.onclick = openFinder;
+  if (record) record.onclick = () => {
+    if (draw && draw.until <= Date.now()) return forget();
+    if (spent && !draw) return;
+    if (!box.open) box.showModal();
+    startSpin();
+  };
+  syncRecord();
   let lastLocale = locale();
   new MutationObserver(() => {
     const currentLocale = locale();
     if (currentLocale === lastLocale) return;
     lastLocale = currentLocale;
+    syncRecord();
     if (box.open) render();
     else opener.textContent = locale() ? 'Find a gift song' : 'Dalajánló megnyitása';
   }).observe(document.documentElement, { attributes: true, attributeFilter: ['lang'] });

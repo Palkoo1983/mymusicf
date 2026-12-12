@@ -422,17 +422,57 @@ html body #order .examples .chip:focus {
 #song-finder .spin-offer {background:linear-gradient(115deg,#ffe7a4,#e8b65b);color:#281b0e;font-weight:750;border-color:#ffdf8d}
 #song-finder .spin-offer::before {content:'✦';margin-right:.5rem}
 #song-finder .spin-terms {font-size:.84rem;line-height:1.4;color:#e3d3b9;margin:0 0 .45rem}
-.spin-wrap {position:relative;width:min(78%,31vh,280px);margin:14px auto;aspect-ratio:1}
-.spin-wrap::after {content:'';position:absolute;top:-12px;left:50%;transform:translateX(-50%);border:12px solid transparent;border-top:24px solid #fff4d4;filter:drop-shadow(0 2px 3px #241603)}
+#song-finder .prize-wheel {position:relative;width:min(78%,31vh,280px);margin:14px auto;aspect-ratio:1}
+#song-finder .prize-wheel::after {content:'';position:absolute;top:-12px;left:50%;transform:translateX(-50%);border:12px solid transparent;border-top:24px solid #fff4d4;filter:drop-shadow(0 2px 3px #241603)}
 .spin-disk {position:absolute;inset:0;border:5px solid #f6cf7f;border-radius:50%;box-shadow:0 0 0 4px #785526,0 8px 26px #100a07;background:conic-gradient(from -15deg,#ffdb80 30deg,#493349 30deg 60deg,#6a4c33 60deg 90deg,#493349 90deg 120deg,#267268 120deg 150deg,#493349 150deg 180deg,#6a4c33 180deg 210deg,#493349 210deg 240deg,#267268 240deg 270deg,#493349 270deg 300deg,#6a4c33 300deg 330deg,#493349 330deg)}
 .spin-disk span {position:absolute;inset:0;text-align:center;padding-top:8%;color:white;font:bold clamp(.78rem,2vh,1.05rem) system-ui}
 .spin-disk span:first-child {color:#35210a}
 .spin-disk::after {content:'♫';position:absolute;inset:36%;display:grid;place-items:center;background:#211d18;border:3px solid #ffd987;color:#ffd987;border-radius:50%;font:1.6rem Georgia}
+html body.gold-theme .topbar .brand .record-actions {
+  flex:0 0 auto; min-width:0; display:grid; justify-items:center; align-self:center;
+  gap:7px; width:min(190px,100%); margin:0 auto; padding:0;
+}
+.record-actions button, #open-song-finder {font:inherit; font-weight:700; cursor:pointer; box-sizing:border-box}
+#record-wheel {display:flex;flex-direction:column;align-items:center;gap:6px;border:0;background:transparent;padding:0;width:100%}
+html body.gold-theme .topbar .brand #record-wheel img {
+  width:112px!important;height:112px!important;display:block;object-fit:contain;
+  animation:record-rotate 10s linear infinite!important;transform-origin:center;border-radius:50%
+}
+@keyframes record-rotate {to {transform:rotate(360deg)}}
+#record-offer,#record-finder,html body #open-song-finder {
+  display:inline-flex;align-items:center;justify-content:center;gap:7px;
+  min-height:44px;padding:7px 12px;border:1px solid #edc471;border-radius:24px;
+  font:700 14px/1.3 system-ui,sans-serif; text-align:center;
+}
+#record-offer,html body #open-song-finder {
+  color:#291a08;background:linear-gradient(110deg,#ffe6a4,#e7b052);
+  box-shadow:0 3px 14px #dca64226;
+}
+#record-finder {background:#302514;color:#ffe1a0;width:100%}
+#record-offer {width:100%;box-sizing:border-box}
+#record-finder::before,html body #open-song-finder::before {content:'♫';font-size:18px}
+#record-wheel:hover #record-offer,#record-finder:hover,html body #open-song-finder:hover {filter:brightness(1.13)}
+.record-actions button:focus-visible, #open-song-finder:focus-visible {outline:3px solid #ffdc84;outline-offset:3px;border-radius:18px}
+#record-wheel:disabled {opacity:.72;cursor:default}
+@media(max-width:740px) {
+  html body.gold-theme .topbar .brand {align-items:center;flex-wrap:nowrap;gap:10px;text-align:center}
+  html body.gold-theme .topbar .brand .record-actions {width:100%;max-width:350px;display:flex;flex-direction:column;gap:0;position:relative}
+  html body.gold-theme .topbar .brand #record-wheel img {width:100px!important;height:100px!important}
+  #record-wheel {width:100%;gap:8px}
+  #record-offer {width:57%;align-self:flex-start;padding-inline:4px;font-size:clamp(12px,3.55vw,14px)}
+  #record-finder {position:absolute;bottom:0;right:0;width:41%;padding-inline:3px;font-size:clamp(12px,3.55vw,14px)}
+  html body.gold-theme .topbar .brand > div {min-width:0;max-width:100%}
+  .topbar .brand h1 {margin-top:0!important}
+  .topbar .brand h2 {margin-top:4px!important}
+}
+@media(prefers-reduced-motion:reduce) {
+  html body.gold-theme .topbar .brand #record-wheel img {animation:none!important}
+}
 #song-finder iframe { display: block; width: 100%; aspect-ratio: 16 / 9; border: 0; }
 #song-finder a { color: #ffe0a2; min-height: 44px; display: flex; align-items: center; }
 #song-finder a.bundle-cta { color: #18130a; justify-content: center; }
 </style>
-<script src="/song-finder.js?v=wheel1" defer></script>
+<script src="/song-finder.js?v=vinyl2" defer></script>
 <style>
 .musical-premiere { box-sizing:border-box; width:min(100%, 68rem); margin:0 auto 1rem; padding:.9rem clamp(.9rem,3vw,2rem); display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:.7rem 1.4rem; border:1px solid #b89052; border-radius:14px; background:linear-gradient(110deg,#161725,#312438); color:#fff3dd; }
 .musical-premiere strong { display:block; font-size:clamp(1.05rem,2.4vw,1.35rem); }
@@ -537,13 +577,13 @@ function stopVideo(btn) {
 
   <header class="topbar">
   <div class="brand">
-    <img src="/assets/enzenem_logo.svg"
-         alt="EnZenem – arany bakelit"
-         class="spinning-vinyl"
-         width="100" height="100"
-         style="width:100px;height:100px;aspect-ratio:1/1;object-fit:contain;"
-         decoding="async"
-         fetchpriority="high">
+    <div class="record-actions">
+      <button id="record-wheel" type="button" aria-haspopup="dialog" aria-controls="song-finder">
+        <img src="/assets/enzenem_logo.svg" alt="" width="112" height="112" decoding="async" fetchpriority="high">
+        <span id="record-offer">Pörgess 5–20%-ért!</span>
+      </button>
+      <button id="record-finder" type="button" aria-haspopup="dialog" aria-controls="song-finder">Dalajánló</button>
+    </div>
     <div>
      <h1 class="gold-text" style="font-size:1.55rem;margin-bottom:6px;line-height:1.25;">
   Személyre szabott dalok – egyedi ajándék bármilyen különleges alkalomra<br>
