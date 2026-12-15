@@ -67,14 +67,22 @@ audio{width:100%;margin-top:20px}#result button{margin-top:15px}
 <textarea id="lyrics" rows="9" maxlength="5000" placeholder="Illeszd be ide a dalszövegedet…"></textarea>
 <small id="counter"></small></div>
 <div id="final">
-<small>Automatikusan készül, egyedi emberi szerkesztés nélkül. MP3-letöltés és személyes rendelési link. Tervezett ár 3 500 Ft.</small>
+<small>Automatikus dalkészítés · kb. 3–4 perc zene · MP3 · 3 500 Ft</small>
+<label><input type="checkbox" required id="approved"> <span id="approval">Jóváhagyom a dalszöveget és a beállításokat, a megadott tartalmat jogosult vagyok használni.</span></label>
+<button id="next" type="submit">Tovább a fizetéshez →</button>
+</div></div>
 <div id="checkout" hidden>
+<h2 id="songTitle"></h2>
+<p id="selection"></p>
+<details id="review"><summary>Jóváhagyott dalszöveg</summary><div id="copyText" style="white-space:pre-wrap;overflow-wrap:anywhere"></div></details>
+<p class="row"><span>MP3 · kb. 3–4 perc zene</span><b>3 500 Ft</b></p>
+<div id="billing" hidden>
 <label for="email">E-mail-cím a dal átvételéhez</label><input type="email" id="email" maxlength="254" autocomplete="email">
 <label><input type="checkbox" id="consent"> Elfogadom az <a href="/" target="_blank" rel="noopener">EnZenem feltételeit és az adatkezelési tájékoztatót</a>, és kérem a teljesítés azonnali megkezdését.</label>
 </div>
-<label><input type="checkbox" required id="approved"> Átnéztem a dalt, és jogosult vagyok a megadott tartalom használatára.</label>
-<button id="buy" type="submit">Próba · a dal adatainak ellenőrzése</button>
-</div></div>
+<small id="payInfo">Ez a fizetés bemutatója. Nincs szükség bankkártyára, és nem vonunk le pénzt.</small>
+<button id="buy" type="submit">Próbafizetés · 3 500 Ft</button>
+</div>
 <div id="note" role="status"></div>
 </div>
 <div class="foot"><button type="button" id="back" class="secondary">← Vissza</button><small id="tip">Válassz egy kártyát a folytatáshoz.</small></div>
@@ -127,7 +135,7 @@ const steps=[
 ['Honnan induljon a szöveg?','Mindkét esetben átírhatod a szöveget a véglegesítés előtt.',[
  ['Saját dalszöveg','Beillesztem, amit írtam',9,'own'],['A történetemből','Segítséget kérek az íráshoz',10,'story']]]
 ];
-let choices=[];
+let choices=[],approvedSong=null;
 const chosen=i=>steps[i][2][choices[i]];
 const instrumental=()=>chosen(3)?.[3]==='instrumental';
 function data(){
@@ -135,12 +143,17 @@ function data(){
     vocal:chosen(3)?.[3],lyrics:$('lyrics').value,brief:$('brief').value};
 }
 function update(){
-  $('counter').textContent=$('lyrics').value.length+' / 5000 karakter';
-  try{sessionStorage.setItem('instantCards',JSON.stringify({choices,step,...data()}));}catch{}
+  $('counter').textContent=$('lyrics').value.length>=4800?'A dalszöveg legfeljebb 5000 karakter lehet.':'';
+  try{sessionStorage.setItem('instantCards3',JSON.stringify({choices,step,...data()}));}catch{}
 }
 function render(){
   const editor=step===5,inst=instrumental(),total=inst?5:6;
+  approvedSong=null;
   $('approved').checked=false;
+  $('checkout').hidden=true;
+  $('email').required=$('consent').required=false;
+  $('consent').checked=false;
+  $('approval').textContent=inst?'Jóváhagyom a hangszeres dal beállításait.':'Jóváhagyom a dalszöveget és a beállításokat, a megadott tartalmat jogosult vagyok használni.';
   $('note').textContent='';
   $('step').textContent=(editor?total:step+1)+' / '+total;
   $('progress').max=total;$('progress').value=editor?total:step+1;
@@ -172,47 +185,72 @@ function render(){
   $('page').classList.remove('enter');void $('page').offsetWidth;$('page').classList.add('enter');
   $('question').focus({preventScroll:true});window.scrollTo(0,0);update();
 }
-$('back').onclick=()=>{step=step===5&&instrumental()?3:Math.max(0,step-1);render();};
-$('studio').oninput=e=>{if(e.target.id!=='approved')$('approved').checked=false;update();};
+$('back').onclick=()=>{if(approvedSong){render();return;}step=step===5&&instrumental()?3:Math.max(0,step-1);render();};
+$('studio').oninput=e=>{if(!approvedSong&&e.target.id!=='approved')$('approved').checked=false;update();};
 async function post(path,body){
   const res=await fetch(path,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
   if(!res.ok)throw Error(res.status===429?'Most túl sok a kérés. Próbáld később.':'A kérés nem sikerült. A szöveged megmaradt.');
   return res.json();
 }
 $('write').onclick=async()=>{
-  if(!['title','brief'].every(id=>$(id).value.trim()))return $('hint').textContent='Add meg a címet, a stílust és a történetet is.';
+  if(live&&!['title','brief'].every(id=>$(id).value.trim()))return $('hint').textContent='Add meg a címet, a stílust és a történetet is.';
   if($('lyrics').value&&!confirm('Lecseréljük az eddigi dalszöveget?'))return;
-  $('write').disabled=true;
+  $('next').disabled=$('write').disabled=true;
   const before=$('lyrics').value;const original=JSON.stringify(data());
   try{
     const {title,styles,brief}=data();
     const text=live?(await post('/api/instant/lyrics',{title,styles,brief})).lyrics:
-      '[Verse 1]\nA lépcsőházban csend volt már,\nde égett még egy lámpa.\nTe minden este tudtad, hogy\nvalaki néz az ablakra.\n\n[Chorus]\nHazavár a fény, hazavár a ház,\nott vagy a konyhában, még mindig vársz.';
+      "[Verse 1]\nA lépcsőházban csend volt már,\na kulcsom csörrent csak a zárban.\nAzt hittem, egyszer úgy jövök,\nhogy nem hallod meg, milyen halkan.\nDe mire levettem a cipőm,\nmár két tányér volt az asztalon.\nAzt mondtad, épp most lettél éhes,\npedig elmúlt éjfél, jól tudom.\n\n[Pre-Chorus]\nAkkor még azt hittem, hogy véletlen,\nhogy mindig egyszerre vacsorázunk ketten.\nMa már tudom, mit jelentett az,\nhogy „én is most ültem le, kisfiam”.\n\n[Chorus]\nHazavár a fény, hazavár a ház,\na konyhaablak mögött te vársz.\nLehet, hogy rég felnőttem én,\nde onnan nézve még a régi vagyok én.\nHa már az utca is aludni tér,\negy kis világosság a sarkig ér.\nAkárhány várost hagytam el,\naz az egy ablak mindig rám felel.\n\n[Verse 2]\nAz első tél egy másik városban,\ndobozok közt az új lakásban.\nEgy széket húztam az ablakhoz,\nés néztem, ahogy hull a hó.\nAztán a telefon megcsörrent,\nte csak a receptről kérdeztél.\nHogy elég sót tettem-e bele,\nés maradt-e holnapra is még.\n\n[Pre-Chorus]\nAkkor már értettem a kérdéseket,\na levesről beszéltél, hogy hallj egy keveset.\nÉs én a sóra fogtam, hogyha néha\nelcsuklott a hangom a vonal végén.\n\n[Chorus]\nHazavár a fény, hazavár a ház,\na konyhaablak mögött te vársz.\nLehet, hogy rég felnőttem én,\nde onnan nézve még a régi vagyok én.\nHa már az utca is aludni tér,\negy kis világosság a sarkig ér.\nAkárhány várost hagytam el,\naz az egy ablak mindig rám felel.\n\n[Bridge]\nMa te jössz hozzám az esti busszal,\na függönyt percenként félrehúzom.\nTudom, hogy ismered már a járást,\nmégis a sarkot lesem folyton.\nA leves kész, a kenyér felszelve,\naz órán rég elmúlt fél kilenc.\nÉs most, hogy hallom a lépteidet,\nmár azt is tudom, mit mondjak neked.\n\n[Break]\n„De jó, hogy jössz, épp most lettem éhes.\nGyere, még meleg, ülj le mellém.”\nÉs pont úgy mosolyogsz, mintha tudnád,\nhogy ezt a mondatot kitől tanultam én.\n\n[Final Chorus]\nHazavár a fény, hazavár a ház,\na konyhaablak mögött most engem látsz.\nLehet, hogy rég felnőttem én,\nde minden este bennem ég a régi fény.\nHa már az utca is aludni tér,\negy kis világosság a sarkig ér.\nMa én hagytam égve, hogy lásd,\nmost én várok itt terád.\n\n[Outro]\nKét tányér van az asztalon,\na kulcsod csörren, jól tudom.\nA lámpát még ne oltsuk el,\nma este se siessünk el.";
     if(before!==$('lyrics').value||original!==JSON.stringify(data()))throw Error('Közben szerkesztettél. Meghagytuk a saját változatodat.');
     $('lyrics').value=text;
     $('lyrics').dispatchEvent(new Event('input',{bubbles:true}));
-    $('hint').textContent=live?'Elkészült, szabadon átírhatod.':'Ez előre megírt minta. A próbában nincs AI-hívás.';
+    $('hint').textContent=live?'Elkészült, szabadon átírhatod.':'A „Hazavár a fény” mintaszövegét látod. Szabadon átírhatod.';
     $('lyrics').focus();
-  }catch(e){$('hint').textContent=e.message;}finally{$('write').disabled=false;}
+  }catch(e){$('hint').textContent=e.message;}finally{$('next').disabled=$('write').disabled=false;}
 };
 $('studio').onsubmit=async e=>{
   e.preventDefault();
   if(step!==5||!$('studio').reportValidity())return;
-  const song=data();
-  delete song.brief;delete song.mode;
-  if(song.vocal==='instrumental')song.lyrics='';
-  if(!song.title.trim()||!song.styles.trim()||(!song.lyrics.trim()&&song.vocal!=='instrumental'))return $('note').textContent='Töltsd ki a dal adatait.';
-  if(!live){
-    $('note').textContent='Próba sikeres. A cím, a stílus és az énekbeállítás mellett '+song.lyrics.length+' karakter kerülne a generátorba. Fizetés és generálás nem történt.';
+  if(!approvedSong){
+    if(!$('approved').checked||$('write').disabled)return;
+    const {title,styles,vocal,lyrics}=data();
+    const inst=vocal==='instrumental';
+    if(!title.trim()||(!inst&&!lyrics.trim()))return $('note').textContent='Add meg a címet és a dalszöveget.';
+    approvedSong={title:title.trim(),styles,vocal,lyrics:inst?'':lyrics.trim()};
+    $('editor').hidden=true;
+    $('checkout').hidden=false;
+    $('billing').hidden=!live;
+    $('email').required=$('consent').required=live;
+    $('question').textContent='Rendelés és fizetés';
+    $('step').textContent='Fizetés';
+    $('lead').textContent='Ellenőrizd a rendelésedet. A Vissza gombbal még módosíthatod a dalt.';
+    $('songTitle').textContent=approvedSong.title;
+    $('selection').textContent=[0,1,2,3].map(i=>chosen(i)[0]).join(' · ');
+    $('review').hidden=inst;
+    $('review').open=false;
+    $('copyText').textContent=approvedSong.lyrics;
+    $('tip').textContent='Vissza a szerkesztéshez';
+    $('note').textContent='';
+    $('question').focus();window.scrollTo(0,0);
     return;
   }
-  $('buy').disabled=true;
+  const song=approvedSong;
+  if(!live){
+    $('studio').hidden=true;
+    const box=$('result');box.hidden=false;
+    box.innerHTML='<h1>Próbarendelés kész</h1><p>Éles rendeléskor a sikeres fizetés után itt követheted a dal elkészülését. A letöltési linket e-mailben is megkapod.</p><small>Ez egy bemutató. Nem történt fizetés, zene sem készült.</small><button type="button" id="editAgain">Vissza a dalomhoz</button><button type="button" id="again" class="secondary" style="margin-top:12px">Új próba</button>';
+    $('editAgain').onclick=()=>{box.hidden=true;$('studio').hidden=false;render();};
+    $('again').onclick=()=>{step=0;choices=[];$('studio').reset();$('editAgain').click();};
+    window.scrollTo(0,0);
+    return;
+  }
+  $('back').disabled=$('buy').disabled=true;
   try{
     const r=await post('/api/payment/create',{...song,package:'instant',email:$('email').value,consent:$('consent').checked,approved:$('approved').checked});
     if(!r.ticket||r.total!==3500)throw Error('Az adatellenőrzés sikertelen.');
     try{localStorage.setItem('instant-'+r.ticket.split('.')[0],r.ticket);}catch{}
     location.assign(r.payUrl);
-  }catch(e){$('note').textContent=e.message;$('buy').disabled=false;}
+  }catch(e){$('note').textContent=e.message;$('back').disabled=$('buy').disabled=false;}
 };
 async function status(ticket){
   const box=$('result');box.hidden=false;
@@ -264,14 +302,14 @@ async function init(){
       try{ticket=ticket||localStorage.getItem('instant-'+id);}catch{}
       return status(ticket);
     }
-    $('checkout').hidden=false;$('email').required=$('consent').required=true;
+    $('payInfo').textContent='A Viva biztonságos fizetési oldalára irányítunk. A dal a sikeres fizetés után készül el.';
     $('buy').textContent='Fizetés és dalgenerálás · 3 500 Ft';
   }else{
     $('write').textContent='Mintaszöveg betöltése';
-    $('hint').textContent='A próba előre megírt mintát használ.';
+    $('hint').textContent='A bemutatóban egy teljes, előre megírt dalt tölthetsz be. A történetedből itt még nem készül új szöveg.';
   }
   try{
-    const draft=JSON.parse(sessionStorage.getItem('instantCards'));
+    const draft=JSON.parse(sessionStorage.getItem('instantCards3'));
     if(draft&&Number.isInteger(draft.step)&&draft.step>=0&&draft.step<=5){
       choices=draft.choices;
       for(let i=0;i<draft.step;i++)if(!(i===4&&instrumental())&&!chosen(i))throw Error();

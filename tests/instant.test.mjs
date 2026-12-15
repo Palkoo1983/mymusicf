@@ -32,7 +32,7 @@ test('Render disk, no voice, no client price or manual bypass',()=>{
  const body=musicBody(song,'https://example.org');
  assert.equal(body.lyrics,song.lyrics);
  assert.equal(body.vocalGender,'f');
- assert.equal(body.duration,180);
+ assert.equal(body.duration,210);
  assert.equal(body.model,'V6_1');
  assert.ok(!('voiceId' in body)&&!('price' in song));
  assert.ok(!('lyrics' in musicBody({...song,vocal:'instrumental'},'')));
@@ -99,9 +99,9 @@ test('API data contracts, no arbitrary audio hosts',async()=>{
  await assert.rejects(api.copy('folder','https://other.example.org/song',0));
  const lyrics=await writeLyrics({...song,brief:'Anyukámnak'}, {},async(_,opts)=>{
    assert.ok(!opts.body.includes('p@example.org'));
-   return Response.json({choices:[{finish_reason:'stop',message:{content:'Új dal'}}]});
+   return Response.json({choices:[{finish_reason:'stop',message:{content:'Új dal '.repeat(350)}}]});
  });
- assert.equal(lyrics,'Új dal');
+ assert.equal(lyrics.length,2449);
 });
 
 test('restart during billable submission prevents replay',async t=>{
@@ -130,4 +130,16 @@ test('private link and download require correct token',async t=>{
  req.get=()=> 'Bearer '+ticket.split('.')[1];
  await get(req,res);assert.deepEqual(result,{state:'waiting',count:0});
  req.params.file='0';await get(req,res);assert.equal(result,404);
+});
+
+test('AI length guard revises short drafts and never truncates an overlong lyric',async()=>{
+ let count=0;
+ const reply=n=>Response.json({choices:[{finish_reason:'stop',message:{content:'ő'.repeat(n)}}]});
+ const input={...song,brief:'Anyukámnak'};
+ const result=await writeLyrics(input,{},async()=>reply(++count===1?196:2400));
+ assert.equal(result.length,2400);
+ assert.equal(count,2);
+ await assert.rejects(writeLyrics(input,{},async()=>reply(3001)),/lyrics_length/);
+ for(const length of [2000,3000])assert.equal((await writeLyrics(input,{},async()=>reply(length))).length,length);
+ assert.equal(normalizeInstant({...song,lyrics:'A saját dalom'}).lyrics,'A saját dalom');
 });
