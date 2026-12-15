@@ -61,9 +61,9 @@ summary{cursor:pointer;color:var(--gold)}
 @media(max-width:680px){#results{grid-template-columns:1fr}article .disc{width:72px}article{padding:14px}}
 </style>
 <main>
-<header><a href="https://enzenem.hu/"><i class="disc"></i>EnZenem</a><span id="badge">Saját stúdió · élő próba</span></header>
+<header><a href="https://enzenem.hu/"><i class="disc"></i>EnZenem</a><span id="badge">Saját stúdió</span></header>
 <aside id="result" hidden>
-<div class="track"><span>EnZenem · V6.1 Max</span><span id="clock"></span></div>
+<div class="track"><span>EnZenem · A dalod</span><span id="clock"></span></div>
 <h1 id="name"></h1><p id="status" role="status"></p><div id="results"></div>
 <details id="details"><summary>Dalszöveg</summary><p id="full"></p></details>
 <button id="new" type="button">Új dal készítése</button>
@@ -89,15 +89,15 @@ summary{cursor:pointer;color:var(--gold)}
 <textarea id="lyrics" rows="9" maxlength="5000" placeholder="Illeszd be ide a dalszövegedet…"></textarea>
 <small id="counter"></small></div>
 <div id="final">
-<small>Automatikus dalkészítés · kb. 3–4 perc zene · MP3 · V6.1 Max</small>
+<small>Két dalváltozat · egyenként kb. 3–4 perc · MP3</small>
 <label><input type="checkbox" required id="approved"> <span id="approval">Jóváhagyom a dalszöveget és a beállításokat, a megadott tartalmat jogosult vagyok használni.</span></label>
-<button id="next" type="submit">Dal készítése · 24 kredit →</button>
+<button id="next" type="submit">Mindkét változat elkészítése →</button>
 </div></div>
 <div id="note" role="status"></div>
 </div>
 <div class="foot"><button type="button" id="back" class="secondary">← Vissza</button><small id="tip">Válassz egy kártyát a folytatáshoz.</small></div>
 </form>
-<section id="past" hidden><h2>Korábbi próbáim</h2><p>A dalokat 14 napon belül töltsd le.</p><div id="history"></div></section></main>
+<section id="past" hidden><h2>Korábbi dalaim</h2><p>A dalokat 14 napon belül töltsd le.</p><div id="history"></div></section></main>
 <script>
 const $=id=>document.getElementById(id);
 let step=0;
@@ -196,11 +196,13 @@ $('back').onclick=()=>{if(approvedSong){render();return;}step=step===5&&instrume
 $('studio').oninput=e=>{if(!approvedSong&&e.target.id!=='approved')$('approved').checked=false;update();};
 
 const fmt=n=>String(Math.floor(n/60)).padStart(2,'0')+':'+String(Math.floor(n%60)).padStart(2,'0');
+const studioError=studioMessage=>Object.assign(new Error(),{studioMessage});
 async function api(path,body){
-  const r=await fetch('/dalproba/'+path,body?{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)}:{});
-  if(r.status===401)throw Error('Nyisd meg újra az EnZenem_Studio.html belépőfájlt.');
+  let r;
+  try{r=await fetch('/dalproba/'+path,body?{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)}:{});}catch{throw studioError('Megszakadt a kapcsolat. Ellenőrizd az internetkapcsolatodat.');}
+  if(r.status===401)throw studioError('A folytatáshoz jelentkezz be újra.');
   const result=await r.json().catch(()=>({}));
-  if(!r.ok)throw Error(r.status===429?'Egy másik szöveg még készül.':result.error==='length'?'A szöveg hossza nem megfelelő. Próbáld újra.':'A kérés sikertelen ('+(result.error||r.status)+').');
+  if(!r.ok)throw studioError(r.status===429?'Egy másik szöveg még készül.':result.error==='length'?'A szöveg hossza nem megfelelő. Próbáld újra.':path==='lyrics'?'Most nem sikerült megírni a dalszöveget. Próbáld meg később.':'Most nem érhető el a dalod.');
   return result;
 }
 function lock(on){
@@ -223,7 +225,7 @@ $('write').onclick=async()=>{
     $('approved').checked=false;update();
     $('hint').textContent='Elkészült a dalszöveg. Olvasd át, és írd át, ahol szeretnéd.';
     $('lyrics').scrollTop=0;
-  }catch(e){$('hint').textContent=e.message;}
+  }catch(e){$('hint').textContent=e.studioMessage||'Most nem sikerült megírni a dalszöveget. Próbáld meg később.';}
   finally{clearInterval(t);lock(false);$('write').textContent='Új dalszöveg készítése';}
 };
 let cycle=0,tick,poll,urls=[];
@@ -251,9 +253,9 @@ async function audio(id,n,card,seq){
   info.textContent='Hang betöltése…';
   try{
     const r=await fetch('/dalproba/audio/'+id+'/'+n);
-    if(!r.ok)throw Error();
+    if(!r.ok)throw studioError();
     const blob=await r.blob();
-    if(blob.size<1024)throw Error();
+    if(blob.size<1024)throw studioError();
     if(seq!==cycle)return;
     const url=URL.createObjectURL(blob);urls.push(url);
     const player=document.createElement('audio'),link=document.createElement('a');
@@ -268,7 +270,7 @@ async function audio(id,n,card,seq){
     player.onerror=()=>{info.textContent='A böngésző nem tudta lejátszani. Töltsd le a fájlt.';};
     player.src=link.href=url;
     link.download=$('name').textContent.replace(/[^\p{L}\d_-]+/gu,'_')+'_'+(n+1)+'.mp3';
-    link.textContent='↓ MP3 letöltése';
+    link.textContent='↓ '+(n+1)+'. változat letöltése (MP3)';
     info.textContent='MP3';vinyl.classList.remove('spin');
     card.append(player,link);
   }catch{
@@ -308,14 +310,14 @@ function openSong(id){
       $('name').textContent=j.title;
       $('details').hidden=!j.lyrics;$('full').textContent=j.lyrics;
       j.tracks.forEach((_,n)=>audio(id,n,$('results').children[n],seq));
-      if(j.state==='ready')return finish(j.tracks.length===2?'Elkészült mindkét változat. Hallgasd meg, és töltsd le a kedvencedet!':'A szolgáltató egy változatot adott vissza.',j.tracks.length);
-      if(j.state==='failed')return finish('A szolgáltató hibát jelzett. Nem indítottunk új generálást.',j.tracks.length);
-      if(j.state==='uncertain')return finish('A beküldést nem sikerült igazolni. Új próbálkozás előtt ellenőrizd a Suno naplóját. '+(j.fault||''),j.tracks.length);
-      if(Date.now()-start>1200000)return finish('A feldolgozás elhúzódik. Nyisd meg később a korábbi próbák közül.',j.tracks.length);
-      $('status').textContent=j.fault?'Újracsatlakozás… '+j.fault:j.tracks.length?'Az első változat már elérhető. Készül a második.':'A Suno dolgozik a dalodon. Később is visszatérhetsz ide.';
+      if(j.state==='ready')return finish(j.tracks.length===2?'Elkészült a dalod! Mindkét változatot meghallgathatod és külön-külön letöltheted.':'Ezúttal egy változat készült el. Meghallgathatod és letöltheted.',j.tracks.length);
+      if(j.state==='failed')return finish('Sajnos nem sikerült elkészíteni a dalodat. Kérjük, próbáld meg később.',j.tracks.length);
+      if(j.state==='uncertain')return finish('Még nem tudjuk, elindult-e a dalkészítés. Kérjük, ne indítsd el újra. Ha később sem találod a dalt, írj nekünk.',j.tracks.length);
+      if(Date.now()-start>1200000)return finish('A feldolgozás elhúzódik. Nyisd meg később a korábbi dalaid közül.',j.tracks.length);
+      $('status').textContent=j.fault?'Újra kapcsolódunk a stúdióhoz…':j.tracks.length?'Az első változat már elérhető. Készül a második.':'Az EnZenem dolgozik a dalodon. Később is visszatérhetsz ide.';
     }catch(e){
       if(seq!==cycle)return;
-      if(++errors>6)return finish(e.message+' Nyisd meg a korábbi próbák listáját.',0);
+      if(++errors>6)return finish('Most nem tudjuk megmutatni a dalodat. Keresd később a korábbi dalaid között.',0);
       $('status').textContent='Kapcsolódás újra…';
     }
     poll=setTimeout(check,5000);
@@ -333,7 +335,7 @@ $('studio').onsubmit=async e=>{
     const r=await api('generate',{id,title,styles,vocal,lyrics:vocal==='instrumental'?'':lyrics,approved:true});
     openSong(r.id);
   }catch(err){
-    $('note').textContent=err.message+' Újabb beküldés előtt nézd meg a korábbi próbákat.';
+    $('note').textContent='Nem tudjuk megerősíteni, hogy elindult a dalkészítés. Újabb próbálkozás előtt nézd meg a korábbi dalaidat.';
     try{if((await historyList()).some(j=>j.id===id))openSong(id);}catch{}
   }finally{lock(false);}
 };
@@ -348,7 +350,7 @@ function init(){
     const draft=JSON.parse(sessionStorage.getItem('studioDraft1'));
     if(draft&&Number.isInteger(draft.step)&&draft.step>=0&&draft.step<=5){
       choices=draft.choices;
-      for(let i=0;i<draft.step;i++)if(!(i===4&&instrumental())&&!chosen(i))throw Error();
+      for(let i=0;i<draft.step;i++)if(!(i===4&&instrumental())&&!chosen(i))throw studioError();
       step=draft.step;
       for(const k of ['title','brief','lyrics'])$(k).value=draft[k]||'';
     }

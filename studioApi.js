@@ -158,7 +158,7 @@ export function registerStudio(app,env=process.env){
   const sign=value=>crypto.createHmac('sha256',env.CLIP_SIGNING_SECRET||env.SUNO_API_KEY).update('studio-v1:'+ownerHash+':'+value).digest('hex');
   const wrap=fn=>(req,res)=>Promise.resolve().then(()=>fn(req,res)).catch(e=>{
     if(res.headersSent)return res.destroy();
-    res.status(e.message==='field'?400:502).json({error:e.message==='lyrics_length'?'length':safeError(e)});
+    res.status(e.message==='field'?400:502).json({error:e.message==='lyrics_length'?'length':'unavailable'});
   });
   app.use('/dalproba',(req,res,next)=>{
     res.set({'Cache-Control':'private, no-store','X-Robots-Tag':'noindex, nofollow','Referrer-Policy':'no-referrer',
@@ -178,7 +178,7 @@ export function registerStudio(app,env=process.env){
   app.use('/dalproba',(req,res,next)=>{
     const [exp,mac]=(req.headers.cookie||'').split(';').map(s=>s.trim()).find(s=>s.startsWith(cookie+'='))?.slice(cookie.length+1).split('.')||[];
     if(!/^\d{13}$/.test(exp)||Number(exp)<=Date.now()||mac!==sign(exp)){
-      return res.status(401).type('text').send('Zárt EnZenem stúdió. A belépéshez nyisd meg a gépeden az EnZenem_Studio.html fájlt.');
+      return res.status(401).type('text').send('A stúdió megnyitásához jelentkezz be az EnZenembe.');
     }
     if(req.method==='POST'&&(req.get('Origin')!==origin||!req.is('application/json')))return res.sendStatus(403);
     next();
@@ -197,7 +197,7 @@ export function registerStudio(app,env=process.env){
   app.get('/dalproba/job/:id',wrap(async(req,res)=>{
     const j=await jobs.check(req.params.id);
     if(!j)return res.sendStatus(404);
-    res.json({id:j.id,title:j.song.title,lyrics:j.song.lyrics,start:j.start,state:j.state,fault:j.fault,tracks:j.tracks.map(t=>t.duration)});
+    res.json({id:j.id,title:j.song.title,lyrics:j.song.lyrics,start:j.start,state:j.state,fault:Boolean(j.fault),tracks:j.tracks.map(t=>t.duration)});
   }));
   app.get('/dalproba/audio/:id/:index',wrap((req,res)=>{
     const {id,index}=req.params;
