@@ -400,7 +400,10 @@ async function status(ticket){
     box.textContent='A rendelésedet az e-mailben kapott személyes linkkel nyithatod meg.';return;
   }
   const [id,token]=ticket.split('.');
+  clearTimeout(timer);
   const get=path=>fetch('/api/instant/'+id+path,{headers:{Authorization:'Bearer '+token}});
+  const action=(path,body)=>fetch('/api/instant/'+id+'/'+path,{method:'POST',
+    headers:{Authorization:'Bearer '+token,'Content-Type':'application/json'},body:JSON.stringify(body)});
   try{
     const res=await get('');
     if(res.status===404){box.textContent='A link érvénytelen vagy lejárt.';return;}
@@ -427,8 +430,13 @@ async function status(ticket){
       }
     }catch{}
     add(box,'h1',r.title||'Korábbi rendelés');
-    const again=add(box,'button','Új dal készítése');again.type='button';again.onclick=freshStart;
+    const complete=['ready','expired'].includes(r.state);
+    $('restart').hidden=!complete;
+    if(complete){
+      const again=add(box,'button','Új dal készítése');again.type='button';again.onclick=freshStart;
+    }
     const message=add(box,'p','Az EnZenem dolgozik a dalodon. Később is visszatérhetsz ide.');
+    const actions=add(box,'div','');
     const cards=add(box,'div','');cards.id='results';
     if(r.lyrics){
       const details=add(box,'details','');
@@ -466,17 +474,42 @@ async function status(ticket){
       setTimeout(refreshInvoice,15000);
     }
     if(r.state==='expired'){message.textContent='A dal letöltési határideje lejárt.';return;}
-    if(r.state==='review'){message.textContent='A dalod ellenőrzésre vár. Kérjük, ne fizess újra.';return;}
+    if(r.state==='review'||r.delayed){
+      message.textContent='A fizetésed rendben van. Ellenőrizzük, miért késik a dalod. Nem kell újra fizetned.';
+      const help=add(actions,'a','Segítséget kérek','doc');
+      help.href='mailto:info@enzenem.hu?subject='+encodeURIComponent('Dalkészítés – '+id);
+    }
+    const retryable=r.state==='retryable'&&r.retryKey;
+    if(retryable){
+      message.textContent=(r.count?'Egy változat elkészült. A másikat az alábbi gombbal kérheted újra.':'A dalod most nem készült el.')+
+        ' A fizetésed rendben van. Ugyanezzel a szöveggel és beállításokkal díjmentesen újrapróbálhatod.';
+      const retry=add(actions,'button',r.count?'Hiányzó változat pótlása · 0 Ft':'Dal újragenerálása · 0 Ft');
+      retry.type='button';
+      retry.onclick=async()=>{
+        retry.disabled=true;retry.textContent='Ellenőrizzük a rendelésedet…';
+        try{
+          const answer=await action('retry',{retryKey:r.retryKey});
+          if(answer.status===429){
+            retry.textContent='Próbáld újra egy perc múlva';
+            setTimeout(()=>{if(retry.isConnected){retry.disabled=false;retry.textContent='Újrapróbálom · 0 Ft';}},60000);
+            return;
+          }
+        }catch{}
+        if(retry.isConnected)await status(ticket);
+      };
+      const help=add(actions,'a','Segítséget kérek','doc');
+      help.href='mailto:info@enzenem.hu?subject='+encodeURIComponent('Dalkészítés – '+id);
+    }
     const ready=r.state==='ready';
     if(ready){
       message.textContent=(r.count===2?'Mindkét változatot meghallgathatod és külön-külön letöltheted.':'Elkészült a dalod.')+' Letöltési határidő: '+new Date(r.until).toLocaleString('hu-HU',{timeZone:'Europe/Budapest'})+' (magyar idő szerint).';
     }
-    for(let n=0;n<(ready?r.count:2);n++){
+    for(let n=0;n<((ready||retryable||r.state==='review')?r.count:2);n++){
       const card=add(cards,'article','');
       const disc=add(card,'i','','disc spin');
       add(card,'h2',(n+1)+'. változat');
       const info=add(card,'small',ready?'Hang betöltése…':'Készül…');
-      if(!ready)continue;
+      if(n>=r.count)continue;
       async function load(){
         try{
           const response=await get('/'+n);
@@ -489,18 +522,31 @@ async function status(ticket){
           player.onpause=()=>disc.classList.remove('spin');
         }catch{
           disc.classList.remove('spin');info.textContent='A hang nem töltődött be.';
-          const retry=add(card,'button','Újrapróbálom');retry.onclick=()=>{retry.remove();load();};
+          const retry=add(card,'button','Hang újratöltése');retry.onclick=()=>{retry.remove();load();};
+          async function checkFile(again){
+            if(!retry.isConnected||!ready)return;
+            try{
+              const check=await action('check',{index:n});
+              if(check.ok&&(await check.json()).changed&&retry.isConnected)return status(ticket);
+            }catch{}
+            if(again)setTimeout(()=>checkFile(false),17000);
+          }
+          void checkFile(true);
         }
       }
       void load();
     }
-    if(ready)return;
+    if(ready||r.state==='review')return;
     async function watch(){
+      if(!message.isConnected)return;
       try{
         const response=await get('');
-        if(response.ok&&(await response.json()).state!==r.state)return status(ticket);
+        if(response.ok){
+          const latest=await response.json();
+          if(latest.state!==r.state||latest.retryKey!==r.retryKey||latest.delayed!==r.delayed)return status(ticket);
+        }
       }catch{}
-      timer=setTimeout(watch,6000);
+      if(message.isConnected)timer=setTimeout(watch,retryable?30000:6000);
     }
     timer=setTimeout(watch,6000);return;
   }catch{box.textContent='Újracsatlakozás…';}

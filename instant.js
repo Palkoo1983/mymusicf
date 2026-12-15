@@ -8,6 +8,11 @@ import {provider,writeLyrics} from './instantApi.js';
 
 export const price=3500;
 const day=86400000;
+function deadline(row){return (row.downloadStart||row.paidAt)+14*day;}
+function eligible(row){
+  return row?.state==='retryable'&&row.transactionId&&row.paidAt&&row.song?.title&&
+    row.amount===price&&row.retryKey&&(row.files?.length||0)<2;
+}
 export function checkout(song,live){
   if(!live) throw Error('disabled');
   return {total:price,percent:0,commit(){},release(){}};
@@ -31,6 +36,35 @@ export function engine(db,api,verify,notify,now=Date.now){
     db.put({...current,transactionId,state:'paid',paidAt:now()});
     return true;
   }
+  // The key changes after each failed attempt. Old tabs cannot consume the next one.
+  function retry(id,token,key){
+    const row=db.read(id);
+    if(!eligible(row)||row.token!==token||row.retryKey!==key||active.has(id))return false;
+    const keep=(row.files||[]).length&&deadline(row)>now();
+    db.put({...row,files:keep?row.files:[],downloadStart:keep?row.downloadStart:null,
+      state:'paid',task:null,attempt:(row.attempt||1)+1,retryKey:null,sent:false,
+      failures:0,next:0,missing:0,started:null});
+    return true;
+  }
+  // A browser playback error is not proof of missing audio. Recheck on the server.
+  async function recheck(id,index){
+    const row=db.read(id);
+    if(active.has(id)||row?.state!=='ready'||!row.transactionId||!row.files?.[index]||now()>=deadline(row))return false;
+    active.add(id);
+    try{
+      const missing=await api.available(row.files[index])===false;
+      if(!missing){
+        if(row.missingAt?.[index]){delete row.missingAt[index];db.put(row);}
+        return false;
+      }
+      row.missingAt||={};
+      if(!row.missingAt[index]){row.missingAt[index]=now();db.put(row);return false;}
+      if(now()-row.missingAt[index]<15000||now()>=deadline(row))return false;
+      db.put({...row,files:row.files.filter((_,i)=>i!==index),state:'retryable',
+        retryKey:randomBytes(18).toString('hex'),sent:false,delivered:false,missingAt:{}});
+      return true;
+    }finally{active.delete(id);}
+  }
   async function tick(id){
     if(active.has(id))return;
     active.add(id);
@@ -51,36 +85,68 @@ export function engine(db,api,verify,notify,now=Date.now){
         }
         await deliver('confirmed','confirmed');
         await deliver('owner','ownerSent');
-        // Never replay an unacknowledged, billable request after a crash.
+        const failed=()=>save({state:'retryable',retryKey:randomBytes(18).toString('hex')});
+        // A timeout without a task ID is ambiguous and needs reconciliation.
         if(row.state==='submitting')save({state:'review'});
         if(row.state==='paid'){
-          save({state:'submitting'});
-          const task=await api.start(row.song);
-          save({state:'generating',task});
+          save({state:'submitting',started:now()});
+          try{
+            const task=await api.start(row.song);
+            save({state:'generating',task});
+          }catch(e){
+            if(/^(?:provider-|http-)(?:400|401|402|403|422|429)$/.test(e.message))failed();
+            else save({state:'review'});
+          }
         }
         if(row.state==='generating'){
           const tracks=await api.status(row.task);
-          if(tracks===false||(!tracks&&now()-row.paidAt>3600000))save({state:'review'});
-          else if(tracks){
-            save({state:'ready',files:tracks});
+          if(tracks==='review')save({state:'review'});
+          else if(tracks===false)failed();
+          else if(Array.isArray(tracks)){
+            const files=[...(row.files||[])];
+            const candidates=[...new Set(tracks.filter(Boolean))].filter(url=>!files.includes(url));
+            let missing=!candidates.length;
+            for(const url of candidates){
+              if(files.length===2)break;
+              if(api.available&&!await api.available(url)){missing=true;continue;}
+              files.push(url);
+            }
+            if(files.length===2)save({state:'ready',files,missing:0,
+              downloadStart:row.downloadStart||row.started||row.paidAt});
+            else if(missing&&(row.missing||0)<2)save({missing:(row.missing||0)+1,next:now()+15000,failures:0});
+            else{
+              save({files,downloadStart:files.length?(row.downloadStart||row.started||row.paidAt):null});
+              failed();
+            }
+          }
+          if(row.state==='generating'&&now()-(row.started||row.paidAt)>3600000){
+            await deliver('attention','attentionSent');
+            save({next:now()+120000});
           }
         }
-        if(['ready','review'].includes(row.state))await deliver(row.state,'delivered');
-        if(row.confirmed&&row.ownerSent&&row.delivered)save({sent:true});
-
-        if(row.failures)save({failures:0,next:0});
+        if(row.state==='ready')await deliver('ready','delivered');
+        if(['review','retryable'].includes(row.state)){
+          await deliver('attention','attentionSent');
+          await deliver(row.state,row.state+'Sent');
+        }
+        const notified=row.state==='ready'?row.delivered:
+          ['review','retryable'].includes(row.state)&&row.attentionSent&&row[row.state+'Sent'];
+        if(row.confirmed&&row.ownerSent&&notified)save({sent:true});
+        if(row.failures)save({failures:0});
       }catch{
         const failures=(row.failures||0)+1;
-        const review=row.state==='submitting'||(row.state==='generating'&&failures>=6);
-        save({state:review?'review':row.state,failures,next:now()+Math.min(600000,10000*2**Math.min(6,failures))});
-        console.warn('[instant] retry or manual review',id,row.state);
+        save({failures,next:now()+Math.min(600000,10000*2**Math.min(6,failures))});
+        if(failures>=6&&row.state==='generating'&&!row.attentionSent){
+          try{await notify(row,'attention');save({attentionSent:true});}catch{}
+        }
+        console.warn('[instant] status check pending',id,row.state);
       }
     }finally{active.delete(id);}
   }
-  return {create,paid,tick};
+  return {create,paid,tick,retry,recheck};
 }
 
-export function registerInstant(app,{verify,notify,limit,ip,env=process.env}){
+export function registerInstant(app,{verify,notify,limit,ip,env=process.env,apiOverride}){
   const live=env.INSTANT_MODE==='live';
   const preview=env.INSTANT_MODE==='preview';
   app.get('/api/instant/config',(_,res)=>res.set('Cache-Control','no-store').json({live,preview,price}));
@@ -89,7 +155,7 @@ export function registerInstant(app,{verify,notify,limit,ip,env=process.env}){
   if(!live)return {};
   if(!env.INSTANT_VIVA_KEY||!env.OPENAI_API_KEY||!env.SUNO_API_KEY||env.INVOICE_MODE!=='live')
     throw Error('Missing instant service configuration');
-  const db=records(dataRoot(env)), api=provider(env), jobs=engine(db,api,verify,notify);
+  const db=records(dataRoot(env)), api=apiOverride||provider(env), jobs=engine(db,api,verify,notify);
   const budget=lyricBudget(dataRoot(env),'Customer',body=>writeLyrics(body,env,fetch,1));
   app.get('/api/instant/budget',(req,res)=>res.set('Cache-Control','private, no-store').json(budget.info(req,res)));
   const run=id=>jobs.tick(id).catch(()=>console.error('[instant] storage error',id));
@@ -103,7 +169,7 @@ export function registerInstant(app,{verify,notify,limit,ip,env=process.env}){
     try{for(const id of db.list()){
       const row=db.read(id);
       if(row?.state==='waiting')queue.add(id);
-      else if(row?.sent&&row.song.title&&Date.now()-row.paidAt>=14*day)
+      else if(row?.sent&&row.state==='ready'&&row.song.title&&Date.now()>=deadline(row))
         db.put({...row,files:[],task:null,song:{title:'',lyrics:''}});
     }}
     catch{console.error('[instant] cleanup failed');}
@@ -129,6 +195,30 @@ export function registerInstant(app,{verify,notify,limit,ip,env=process.env}){
     void run(id);
     return true;
   }
+  app.post('/api/instant/:id/check',async(req,res)=>{
+    res.set('Cache-Control','private, no-store');
+    const {id}=req.params;
+    try{
+      const row=db.read(id);
+      if(!row||req.get('Authorization')!=='Bearer '+row.token)return res.sendStatus(404);
+      if(!req.is('application/json')||![0,1].includes(req.body?.index))return res.sendStatus(400);
+      if(!limit('check:'+id,60000,8))return res.sendStatus(429);
+      const changed=await jobs.recheck(id,req.body.index);
+      if(changed)queue.add(id);
+      res.json({changed:changed||db.read(id)?.state==='retryable'});
+    }catch{res.sendStatus(503);}
+  });
+  app.post('/api/instant/:id/retry',(req,res)=>{
+    res.set('Cache-Control','private, no-store');
+    const {id}=req.params;
+    const row=db.read(id);
+    if(!row||req.get('Authorization')!=='Bearer '+row.token)return res.sendStatus(404);
+    if(!req.is('application/json')||!limit('retry:'+id,60000,4))return res.sendStatus(429);
+    if(!jobs.retry(id,row.token,req.body?.retryKey))return res.sendStatus(409);
+    queue.add(id);
+    res.status(202).json({accepted:true});
+    void run(id);
+  });
   app.post('/api/instant/lyrics',async(req,res)=>{
     if(!req.is('application/json')||!limit('lyrics:'+ip(req),3600000,6)||!limit('lyrics-all',3600000,120))return res.sendStatus(429);
     try{res.set('Cache-Control','no-store');await budget.generate(req,res);}catch{res.sendStatus(502);}
@@ -150,17 +240,19 @@ export function registerInstant(app,{verify,notify,limit,ip,env=process.env}){
       const row=db.read(req.params.id);
       if(!row||req.get('Authorization')!=='Bearer '+row.token)return res.sendStatus(404);
       const paid=!!row.transactionId&&row.state!=='waiting';
-      const expired=paid&&Date.now()-row.paidAt>=14*day;
+      const expired=paid&&row.state==='ready'&&Date.now()>=deadline(row);
+      const canPlay=paid&&Date.now()<deadline(row);
       if(req.params.file==='summary')return res.json({expired,...(paid&&!expired?{title:row.song.title,paidAt:row.paidAt}:{})});
       const invoice=paid&&readInvoice(dataRoot(env),row);
       if(!req.params.file)return res.json(!paid?{state:'waiting',count:0}:{
-        state:expired?'expired':row.state,count:expired?0:row.files?.length||0,invoice:!!invoice,
-        title:row.song.title,lyrics:expired?'':row.song.lyrics,until:row.paidAt+14*day,paidAt:row.paidAt});
+        state:expired?'expired':row.state,count:canPlay?(row.files?.length||0):0,invoice:!!invoice,
+        retryKey:eligible(row)?row.retryKey:undefined,delayed:row.state==='generating'&&!!row.attentionSent,
+        title:row.song.title,lyrics:expired?'':row.song.lyrics,until:deadline(row),paidAt:row.paidAt});
       if(req.params.file==='lyrics'&&paid&&!expired&&row.song.lyrics)
         return res.attachment('EnZenem-dalszoveg.pdf').type('application/pdf').send(await lyricsPDF(row.song,row.paidAt));
       if(req.params.file==='invoice'&&invoice)
         return res.attachment('EnZenem-'+row.id+'.pdf').type('application/pdf').send(invoice.content);
-      if(!paid||expired||row.state!=='ready'||!/^[01]$/.test(req.params.file)||!row.files[req.params.file])return res.sendStatus(404);
+      if(!canPlay||!/^[01]$/.test(req.params.file)||!row.files[req.params.file])return res.sendStatus(404);
       await streamAudio(row.files[req.params.file],res);
     }catch{if(!res.headersSent)res.sendStatus(503);else res.destroy();}
   });

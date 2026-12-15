@@ -75,7 +75,7 @@ test('uncertain submission goes to review, never billed twice',async t=>{
  await x.jobs.tick(id);
  assert.equal(x.db.read(id).state,'review');
  x.advance();await x.restart().tick(id);
- assert.deepEqual(x.notes,['confirmed','owner','review']);
+ assert.deepEqual(x.notes,['confirmed','owner','attention','review']);
 });
 test('poll retries reuse task',async t=>{
  const x=setup(t);
@@ -182,7 +182,7 @@ test('one verified payment, one PDF for customer, owner and protected page, inde
  delete req.params.file;await get(req,res);
  assert.equal(result.invoice,true);assert.equal(result.lyrics,song.lyrics);assert.equal(result.count,2);
  assert.ok(!result.token&&!result.files);
- db.put({...db.read(id),paidAt:Date.now()-15*86400000});
+ db.put({...db.read(id),downloadStart:Date.now()-15*86400000});
  await get(req,res);assert.equal(result.state,'expired');assert.equal(result.lyrics,'');
  req.params.file='invoice';await get(req,res);assert.deepEqual(result,pdf);
 });
@@ -205,4 +205,132 @@ test('trial notification is separate, retryable and sent once per job across rel
  assert.equal(mail[1].attachments[0].content,pdf);
  assert.match(mail[1].html,/&lt;Dal&gt;/);
  assert.equal(restart().sent(job),true);
+});
+
+test('paid retry until success, stale tabs, duplicates, restart and single receipt',async t=>{
+ const x=setup(t), token=x.db.read(id).token;
+ assert.equal(x.jobs.retry(id,token,null),false);
+ await x.jobs.paid(id,tx);
+ x.api.status=async()=>false;
+ await x.jobs.tick(id);
+ const first=x.db.read(id);
+ assert.equal(first.state,'retryable');
+ assert.equal(x.jobs.retry(id,'wrong',first.retryKey),false);
+ assert.equal(x.jobs.retry(id,token,first.retryKey),true);
+ assert.equal(x.jobs.retry(id,token,first.retryKey),false);
+ await x.restart().tick(id);
+ const second=x.db.read(id);
+ assert.notEqual(first.retryKey,second.retryKey);
+ assert.equal(x.jobs.retry(id,token,first.retryKey),false);
+ assert.equal(x.jobs.retry(id,token,second.retryKey),true);
+ x.api.status=async()=>['newA','newB'];
+ const jobs=x.restart();
+ await Promise.all([jobs.tick(id),jobs.tick(id)]);
+ assert.equal(x.starts(),3);
+ const final=x.db.read(id);
+ assert.equal(final.state,'ready');assert.deepEqual(final.song,first.song);
+ assert.equal(final.transactionId,tx);assert.equal(final.amount,3500);
+ assert.equal(jobs.retry(id,token,second.retryKey),false);
+ assert.deepEqual(x.notes,['confirmed','owner','attention','retryable','ready']);
+});
+test('preserve first playable track, offer only missing track',async t=>{
+ const x=setup(t);
+ await x.jobs.paid(id,tx);
+ x.api.status=async()=>['a'];
+ await x.jobs.tick(id);
+ const r=x.db.read(id);
+ assert.equal(r.state,'retryable');assert.deepEqual(r.files,['a']);
+ assert.equal(x.jobs.retry(id,r.token,r.retryKey),true);
+ x.api.status=async()=>['b','c'];
+ await x.jobs.tick(id);
+ assert.deepEqual(x.db.read(id).files,['a','b']);
+});
+test('delays and network errors do not authorize a new billable task',async t=>{
+ const x=setup(t);
+ await x.jobs.paid(id,tx);
+ x.api.status=async()=>null;
+ for(let i=0;i<8;i++){await x.jobs.tick(id);x.advance();}
+ const r=x.db.read(id);
+ assert.equal(r.state,'generating');
+ assert.equal(x.jobs.retry(id,r.token,null),false);
+ assert.equal(x.starts(),1);assert.ok(x.notes.includes('attention'));
+ x.api.status=async()=>['a','b'];
+ await x.jobs.tick(id);assert.equal(x.db.read(id).state,'ready');
+});
+test('only persistent server-observed missing files permit replacement',async t=>{
+ const x=setup(t);
+ await x.jobs.paid(id,tx);
+ x.api.available=async()=>true;
+ await x.jobs.tick(id);
+ assert.equal(await x.jobs.recheck(id,1),false);
+ x.api.available=async()=>false;
+ assert.equal(await x.jobs.recheck(id,1),false);
+ assert.equal(await x.jobs.recheck(id,1),false);
+ x.advance();
+ assert.equal(await x.jobs.recheck(id,1),true);
+ assert.deepEqual(x.db.read(id).files,['a']);
+});
+test('repeated empty final response is retryable, explicit refusal is not pending',async t=>{
+ const x=setup(t);
+ await x.jobs.paid(id,tx);
+ x.api.status=async()=>[];
+ for(let i=0;i<3;i++){await x.jobs.tick(id);x.advance();}
+ const r=x.db.read(id);
+ assert.equal(r.state,'retryable');
+ assert.equal(x.jobs.retry(id,r.token,r.retryKey),true);
+ x.api.start=async()=>{throw Error('http-429')};
+ await x.jobs.tick(id);
+ assert.equal(x.db.read(id).state,'retryable');
+});
+test('private retry endpoint rejects a bad link, tampered song, unpaid or stale requests',async t=>{
+ const root=fs.mkdtempSync(path.join(os.tmpdir(),'retry-route-'));
+ t.after(()=>fs.rmSync(root,{recursive:true,force:true}));
+ const routes={},db=records(root);
+ let done;
+ const sent=new Promise(resolve=>done=resolve);
+ const service=registerInstant({get:(p,f)=>routes[p]=f,post:(p,f)=>routes[p]=f},{
+  env:{ORDER_DATA_DIR:root,INSTANT_MODE:'live',INSTANT_VIVA_KEY:'test',INVOICE_MODE:'live',SUNO_API_KEY:'test',OPENAI_API_KEY:'test'},
+  verify:ok,limit:()=>true,notify:async()=>{},apiOverride:{start:async s=>{assert.deepEqual(s,song);return 'task'},status:async()=>{done();return ['a','b']}}
+ });
+ const ticket=service.create(id,song);
+ const retry=routes['/api/instant/:id/retry'];
+ const req={params:{id},is:()=>true,body:{retryKey:'one',lyrics:'changed'},get:()=> 'Bearer wrong'};
+ let code;
+ const res={set(){},sendStatus(n){code=n},status(n){code=n;return this},json(){}};
+ retry(req,res);assert.equal(code,404);
+ req.get=()=> 'Bearer '+ticket.split('.')[1];retry(req,res);assert.equal(code,409);
+ db.put({...db.read(id),state:'retryable',retryKey:'one',paidAt:Date.now(),transactionId:tx,confirmed:true,ownerSent:true});
+ retry(req,res);assert.equal(code,202);
+ retry(req,res);assert.equal(code,409);
+ await sent;await new Promise(r=>setImmediate(r));
+ assert.equal(db.read(id).state,'ready');assert.deepEqual(db.read(id).song,song);
+});
+
+test('failure notices contain a private link only for the customer, without an extra invoice',async t=>{
+ const x=setup(t);await x.jobs.paid(id,tx);
+ const row=x.db.read(id),mail=[];
+ const notify=delivery({root:'unused',escape:v=>v,send:async m=>{mail.push(m);return {id:'ok'}},issue:()=>assert.fail()});
+ await notify(row,'attention');await notify(row,'retryable');
+ assert.equal(mail[0].to,'info@enzenem.hu');assert.ok(!mail[0].html.includes(row.token));
+ assert.equal(mail[1].to,song.email);assert.ok(mail[1].html.includes(row.token));
+ assert.ok(mail.every(m=>m.attachments.length===0));
+});
+test('customer button appears only on a retryable failure and posts no payment or song fields',async()=>{
+ const vm=await import('node:vm');
+ const src=fs.readFileSync(new URL('../instant.html',import.meta.url),'utf8').split('<script>')[1].split('</script>')[0].split('\ninit()')[0];
+ const element=()=>({children:[],isConnected:true,append(x){this.children.push(x)},replaceChildren(){this.children=[]},classList:{remove(){}}});
+ const nodes={},posts=[];
+ let state='retryable';
+ const ctx={document:{getElementById:id=>nodes[id]??=element(),createElement:element},window:{addEventListener(){}},clearTimeout(){},setTimeout(){},fetch:async(url,opts)=>{
+   if(opts.method==='POST'){posts.push([url,JSON.parse(opts.body)]);state='generating';return Response.json({accepted:true});}
+   return Response.json({state,count:0,invoice:true,title:'Fény',retryKey:state==='retryable'?'key':undefined});
+ }};
+ vm.runInNewContext(src,ctx);
+ const ticket=id+'.'+'a'.repeat(64);
+ const button=()=>nodes.result.children.flatMap(el=>el.children).find(el=>el.textContent?.includes('0 Ft'));
+ await ctx.status(ticket);
+ assert.ok(button());await button().onclick();
+ assert.deepEqual(posts,[['/api/instant/'+id+'/retry',{retryKey:'key'}]]);
+ assert.ok(!button());
+ for(state of ['ready','expired','waiting','review']){await ctx.status(ticket);assert.ok(!button());}
 });

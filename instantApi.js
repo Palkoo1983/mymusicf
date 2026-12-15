@@ -1,11 +1,15 @@
 import {normalizeLyrics} from './public/hungarianLyrics.js';
-import {suno} from './studioApi.js';
+import {suno,streamAudio} from './studioApi.js';
 export {writeLyrics,musicBody} from './studioApi.js';
 export function provider(env,request=fetch){
   const api=suno(env,request);
-  return {start:api.start,async status(task){
+  return {start:api.start,available:url=>streamAudio(url,null),async status(task){
     const result=await api.poll(task);
-    if(result.state==='failed')return false;
+    if(result.empty)return [];
+    if(result.state==='failed'){
+      if(!['CREATE_TASK_FAILED','GENERATE_AUDIO_FAILED'].includes(result.reason))return 'review';
+      return result.tracks.length?result.tracks.map(t=>t.url):false;
+    }
     return result.state==='ready'?result.tracks.map(t=>t.url):null;
   }};
 }

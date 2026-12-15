@@ -81,9 +81,10 @@ export function suno(env,request=fetch){
       const tracks=(d.response?.sunoData||[]).slice(0,2).map(t=>({
         url:t.audioUrl||t.audio_url,duration:Number(t.duration)||0
       })).filter(t=>typeof t.url==='string'&&t.url.startsWith('https://'));
+      if(d.status==='SUCCESS'&&!tracks.length)return {state:'working',tracks,empty:true};
       if(['FIRST_SUCCESS','SUCCESS'].includes(d.status))return {state:d.status==='SUCCESS'&&tracks.length?'ready':'working',tracks};
       if(['PENDING','TEXT_SUCCESS'].includes(d.status))return {state:'working',tracks:[]};
-      if(/FAILED|ERROR|FAILURE/.test(d.status))return {state:'failed',tracks:[]};
+      if(/FAILED|ERROR|FAILURE/.test(d.status))return {state:'failed',tracks,reason:d.status};
       throw Error('status');
     }
   };
@@ -103,10 +104,19 @@ export async function streamAudio(source,res,depth=0){
     remote.destroy();
     return streamAudio(new URL(remote.headers.location,url),res,depth+1);
   }
+  if(res===null&&[404,410].includes(remote.statusCode)){remote.destroy();return false;}
   if(remote.statusCode!==200||!/^(audio\/|application\/octet-stream)/i.test(remote.headers['content-type']||'')){
     remote.destroy();throw Error('audio');
   }
   let size=0;
+  if(res===null){
+    // Probe the same protected download path without keeping an audio copy.
+    for await(const chunk of remote){
+      size+=chunk.length;
+      if(size>=1024)return true;
+    }
+    return false;
+  }
   res.type('audio/mpeg');
   await pipeline(remote,new Transform({transform(chunk,_,cb){
     size+=chunk.length;

@@ -72,6 +72,8 @@ test('checkout creation and failed payment keep used slots, only verified paymen
  req.token=ticket.split('.')[1];await get(req,res);
  assert.equal(res.value.title,'Dal');assert.equal(res.value.expired,false);
  db.put({...db.read(id),paidAt:Date.now()-14*86400000});
+ await get(req,res);assert.equal(res.value.expired,false); // unfinished order still owed
+ db.put({...db.read(id),state:'ready'});
  await get(req,res);assert.deepEqual(res.value,{expired:true});
  req.params.file='0';await get(req,res);assert.equal(res.code,404);
 });
