@@ -59,13 +59,33 @@ article audio{height:45px;margin:10px 0 0}
 #full{white-space:pre-wrap;overflow-wrap:anywhere}#new{margin-top:20px}
 summary{cursor:pointer;color:var(--gold)}
 @media(max-width:680px){#results{grid-template-columns:1fr}article .disc{width:72px}article{padding:14px}}
+.doc{display:block;text-align:center;padding:14px;border:1px solid var(--line);border-radius:12px;margin:12px 0;font-weight:600;background:#211e18}
+#mailState{margin-top:12px;overflow-wrap:anywhere}
+
+@media(max-width:680px){
+  main{width:94%;padding-bottom:32px}
+  aside,form{padding:16px;border-radius:18px}
+  article,#result,fieldset,audio,.pick{min-width:0;max-width:100%}
+  button,a,.doc,input:not([type=checkbox]){min-height:48px;overflow-wrap:anywhere}
+  #result button,#result a{font-size:16px;line-height:1.4;padding:14px 8px}
+  #history button{flex-wrap:wrap;gap:4px}
+  input,textarea{font-size:16px}
+  h1,h2,#full,summary{overflow-wrap:anywhere}
+  #results{gap:12px;margin:16px 0}
+}
 </style>
 <main>
 <header><a href="https://enzenem.hu/"><i class="disc"></i>EnZenem</a><span id="badge">Saját stúdió</span></header>
 <aside id="result" hidden>
 <div class="track"><span>EnZenem · A dalod</span><span id="clock"></span></div>
 <h1 id="name"></h1><p id="status" role="status"></p><div id="results"></div>
-<a hidden id="wordsFile" style="display:block;text-align:center;padding:12px;border:1px solid var(--line);border-radius:12px;margin-bottom:16px;font-weight:600" download>↓ Dalszöveg letöltése (TXT)</a>
+<div id="docs" hidden>
+<a hidden class="doc" id="wordsFile" download>↓ Dalszöveg letöltése (PDF)</a>
+<a class="doc" id="sampleFile" download>↓ Mintaszámla letöltése (PDF)</a>
+<small>Próbarendelés · Nem történt fizetés.</small>
+<button type="button" class="secondary" id="notify">Próbaértesítés küldése</button>
+<small role="status" id="mailState"></small>
+</div>
 <details id="details" ><summary>Dalszöveg</summary><p id="full"></p></details>
 <button id="new" type="button">Új dal készítése</button>
 </aside>
@@ -287,7 +307,7 @@ function openSong(id){
   const seq=cycle;
   window.history.replaceState(null,'','#'+id);
   $('studio').hidden=true;$('result').hidden=false;
-  $('wordsFile').hidden=true;$('details').open=false;$('details').hidden=true;
+  $('docs').hidden=true;$('wordsFile').hidden=true;$('details').open=false;$('details').hidden=true;
   $('name').textContent='Készül a dalod';
   $('status').textContent='Kapcsolódás a stúdióhoz…';
   window.scrollTo(0,0);
@@ -309,6 +329,30 @@ function openSong(id){
       if(seq!==cycle)return;
       start=j.start;errors=0;
       $('name').textContent=j.title;
+      if($('docs').hidden){
+        $('docs').hidden=false;
+        $('sampleFile').href='/dalproba/sample/'+id;
+        $('notify').disabled=false;
+        $('notify').hidden=false;
+        $('mailState').textContent='';
+        $('notify').onclick=async()=>{
+          $('notify').disabled=true;
+          $('mailState').textContent='Küldés…';
+          try{
+            await api('notify/'+id,{});
+            if(seq===cycle)sent();
+          }catch{
+            if(seq!==cycle)return;
+            $('notify').disabled=false;
+            $('mailState').textContent='A küldést nem sikerült megerősíteni. Próbáld újra később.';
+          }
+        };
+      }
+      function sent(){
+        $('notify').hidden=true;
+        $('mailState').textContent='Próbaértesítés elküldve a mintaszámlával · info@enzenem.hu';
+      }
+      if(j.notified)sent();
       $('wordsFile').hidden=!j.lyrics;
       $('wordsFile').href='/dalproba/text/'+id;
       $('details').hidden=!j.lyrics;$('full').textContent=j.lyrics;

@@ -1,3 +1,4 @@
+import {trialMail,samplePDF,lyricsPDF} from './songDocuments.js';
 import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
@@ -113,7 +114,7 @@ export function queue(dir,api){
   function get(id){
     if(!/^[a-f0-9]{32}$/.test(id)||!fs.existsSync(file(id)))return null;
     const job=JSON.parse(fs.readFileSync(file(id),'utf8'));
-    if(Date.now()-job.start>14*86400000){fs.unlinkSync(file(id));return null;}
+    if(Date.now()-job.start>14*86400000){fs.unlinkSync(file(id));fs.rmSync(path.join(dir,id+'.mail'),{force:true});return null;}
     return job;
   }
   function all(){
@@ -151,9 +152,9 @@ export function queue(dir,api){
   return {get,all,submit,check};
 }
 
-export function registerStudio(app,env=process.env){
+export function registerStudio(app,env=process.env,send){
   const dir=path.join(dataRoot(env),'owner-studio');
-  const jobs=queue(dir,suno(env));
+  const jobs=queue(dir,suno(env)),mail=trialMail(dir,send);
   const cookie='__Host-EnZenemStudio';
   const sign=value=>crypto.createHmac('sha256',env.CLIP_SIGNING_SECRET||env.SUNO_API_KEY).update('studio-v1:'+ownerHash+':'+value).digest('hex');
   const wrap=fn=>(req,res)=>Promise.resolve().then(()=>fn(req,res)).catch(e=>{
@@ -191,18 +192,31 @@ export function registerStudio(app,env=process.env){
     try{res.json({lyrics:await writeLyrics(req.body,env)});}finally{writing=false;}
   }));
   app.post('/dalproba/generate',wrap((req,res)=>{
-    res.json({id:jobs.submit(req.body.id,songInput(req.body))});
+    const id=jobs.submit(req.body.id,songInput(req.body));
+    void mail.notify(jobs.get(id)).catch(()=>console.warn('[studio] trial notification pending'));
+    res.json({id});
   }));
   app.get('/dalproba/history',wrap((_,res)=>res.json(jobs.all().map(({id,song,start,state})=>({id,title:song.title,start,state})))));
   app.get('/dalproba/job/:id',wrap(async(req,res)=>{
     const j=await jobs.check(req.params.id);
     if(!j)return res.sendStatus(404);
-    res.json({id:j.id,title:j.song.title,lyrics:j.song.lyrics,start:j.start,state:j.state,fault:Boolean(j.fault),tracks:j.tracks.map(t=>t.duration)});
+    res.json({id:j.id,notified:mail.sent(j),title:j.song.title,lyrics:j.song.lyrics,start:j.start,state:j.state,fault:Boolean(j.fault),tracks:j.tracks.map(t=>t.duration)});
   }));
   app.get('/dalproba/text/:id',wrap(async(req,res)=>{
-    const song=jobs.get(req.params.id)?.song;
-    if(!song?.lyrics)return res.sendStatus(404);
-    res.attachment('EnZenem-dalszoveg.txt').type('text/plain').send('\uFEFF'+song.title+'\n\n'+song.lyrics);
+    const j=jobs.get(req.params.id);
+    if(!j?.song.lyrics)return res.sendStatus(404);
+    res.attachment('EnZenem-dalszoveg.pdf').type('application/pdf').send(await lyricsPDF(j.song,j.start));
+  }));
+  app.get('/dalproba/sample/:id',wrap(async(req,res)=>{
+    const j=jobs.get(req.params.id);
+    if(!j)return res.sendStatus(404);
+    res.attachment('EnZenem-mintaszamla.pdf').type('application/pdf').send(await samplePDF(j));
+  }));
+  app.post('/dalproba/notify/:id',wrap(async(req,res)=>{
+    const j=jobs.get(req.params.id);
+    if(!j)return res.sendStatus(404);
+    await mail.notify(j);
+    res.json({ok:true});
   }));
   app.get('/dalproba/audio/:id/:index',wrap((req,res)=>{
     const {id,index}=req.params;

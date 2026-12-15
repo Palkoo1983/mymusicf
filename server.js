@@ -435,7 +435,7 @@ app.use(express.json({ limit: '64kb', verify(req,_res,buf) {
 } }));
 app.use(express.static('public'));
 app.use(express.urlencoded({ extended: true, limit: '64kb' }));
-registerStudio(app);
+registerStudio(app,process.env,sendMailFast);
 registerNovaChat(app);
 registerClipRoutes(app);
 registerWheel(app, rateLimit, requestIp);

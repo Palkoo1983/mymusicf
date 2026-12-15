@@ -58,6 +58,18 @@ summary{cursor:pointer;color:var(--gold)}
 
 #result .doc{display:block;border:1px solid var(--line);border-radius:12px;padding:12px;margin:12px 0;text-align:center;background:#201e19;color:var(--gold);font-weight:600}
 #result h1{overflow-wrap:anywhere}
+
+@media(max-width:680px){
+  main{width:94%;padding-bottom:32px}
+  aside,form{padding:16px;border-radius:18px}
+  article,#result,fieldset,audio,.pick{min-width:0;max-width:100%}
+  button,a,.doc,input:not([type=checkbox]){min-height:48px;overflow-wrap:anywhere}
+  #result button,#result a{font-size:16px;line-height:1.4;padding:14px 8px}
+  #history button{flex-wrap:wrap;gap:4px}
+  input,textarea{font-size:16px}
+  h1,h2,#full,summary{overflow-wrap:anywhere}
+  #results{gap:12px;margin:16px 0}
+}
 </style>
 <main>
 <header><a href="https://enzenem.hu/"><i class="disc"></i>EnZenem</a><span id="badge">Próbanézet · nincs fizetés</span></header>
@@ -305,19 +317,24 @@ async function status(ticket){
       const details=add(box,'details','');
       add(details,'summary','Jóváhagyott dalszöveg');
       add(details,'p',r.lyrics).id='full';
-      file(box,'↓ Dalszöveg letöltése (TXT)',new Blob(['\uFEFF',r.title,'\n\n',r.lyrics],{type:'text/plain;charset=utf-8'}),'EnZenem-'+id+'.txt','doc');
+      pdfButton('lyrics','Dalszöveg','EnZenem-dalszoveg-'+id+'.pdf');
     }
-    const invoice=add(box,'button',r.invoice?'↓ Számla letöltése (PDF)':'A számlád még készül…','doc');
-    invoice.disabled=!r.invoice;
-    invoice.onclick=async()=>{
-      invoice.disabled=true;
-      try{
-        const response=await get('/invoice');
-        if(!response.ok||!response.headers.get('content-type')?.includes('application/pdf'))throw Error();
-        const link=file(box,'↓ Számla letöltése (PDF)',await response.blob(),'EnZenem-'+id+'.pdf','doc');
-        invoice.replaceWith(link);link.click();
-      }catch{invoice.disabled=false;invoice.textContent='Számla letöltése újra';}
-    };
+    function pdfButton(route,label,filename){
+      const caption='↓ '+label+' letöltése (PDF)';
+      const button=add(box,'button',caption,'doc');
+      button.onclick=async()=>{
+        button.disabled=true;button.textContent='PDF előkészítése…';
+        try{
+          const response=await get('/'+route);
+          if(!response.ok||!response.headers.get('content-type')?.includes('application/pdf'))throw Error();
+          const link=file(box,caption,await response.blob(),filename,'doc');
+          button.replaceWith(link);link.click();
+        }catch{button.disabled=false;button.textContent=label+' letöltése újra';}
+      };
+      return button;
+    }
+    const invoice=pdfButton('invoice','Számla','EnZenem-'+id+'.pdf');
+    if(!r.invoice){invoice.disabled=true;invoice.textContent='A számlád még készül…';}
     add(box,'small','Rendelésszám: '+id);
     if(!r.invoice){
       async function refreshInvoice(){

@@ -186,3 +186,23 @@ test('one verified payment, one PDF for customer, owner and protected page, inde
  await get(req,res);assert.equal(result.state,'expired');assert.equal(result.lyrics,'');
  req.params.file='invoice';await get(req,res);assert.deepEqual(result,pdf);
 });
+
+import {trialMail} from '../songDocuments.js';
+test('trial notification is separate, retryable and sent once per job across reloads',async t=>{
+ const root=fs.mkdtempSync(path.join(os.tmpdir(),'trial-'));
+ t.after(()=>fs.rmSync(root,{recursive:true,force:true}));
+ const job={id:'a'.repeat(32),song:{title:'<Dal>'}};
+ const pdf=Buffer.from('%PDF-sample');
+ const mail=[];
+ const restart=()=>trialMail(root,async m=>{mail.push(m);return mail.length===1?{simulated:true}:{id:'accepted'}},async()=>pdf);
+ const sender=restart();
+ await assert.rejects(sender.notify(job));
+ assert.equal(sender.sent(job),false);
+ await Promise.all([sender.notify(job),sender.notify(job)]);
+ await restart().notify(job);
+ assert.equal(mail.length,2);
+ assert.equal(mail[1].to,'info@enzenem.hu');
+ assert.equal(mail[1].attachments[0].content,pdf);
+ assert.match(mail[1].html,/&lt;Dal&gt;/);
+ assert.equal(restart().sent(job),true);
+});

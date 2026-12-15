@@ -1,3 +1,4 @@
+import {lyricsPDF} from './songDocuments.js';
 import {randomBytes} from 'node:crypto';
 import {streamAudio} from './studioApi.js';
 import {readInvoice} from './instantDelivery.js';
@@ -151,6 +152,8 @@ export function registerInstant(app,{verify,notify,limit,ip,env=process.env}){
       if(!req.params.file)return res.json(!paid?{state:'waiting',count:0}:{
         state:expired?'expired':row.state,count:expired?0:row.files?.length||0,invoice:!!invoice,
         title:row.song.title,lyrics:expired?'':row.song.lyrics,until:row.paidAt+14*day,paidAt:row.paidAt});
+      if(req.params.file==='lyrics'&&paid&&!expired&&row.song.lyrics)
+        return res.attachment('EnZenem-dalszoveg.pdf').type('application/pdf').send(await lyricsPDF(row.song,row.paidAt));
       if(req.params.file==='invoice'&&invoice)
         return res.attachment('EnZenem-'+row.id+'.pdf').type('application/pdf').send(invoice.content);
       if(!paid||expired||row.state!=='ready'||!/^[01]$/.test(req.params.file)||!row.files[req.params.file])return res.sendStatus(404);
