@@ -1,3 +1,4 @@
+import {lyricBudget} from './lyricBudget.js';
 import {lyricsPDF} from './songDocuments.js';
 import {randomBytes} from 'node:crypto';
 import {streamAudio} from './studioApi.js';
@@ -14,9 +15,9 @@ export function checkout(song,live){
 
 export function engine(db,api,verify,notify,now=Date.now){
   const active=new Set();
-  function create(id,song){
+  function create(id,song,budgetRef){
     if(db.read(id)) throw Error('duplicate');
-    return db.put({id,song,token:randomBytes(32).toString('hex'),state:'waiting',amount:price,created:now()});
+    return db.put({id,song,budgetRef,token:randomBytes(32).toString('hex'),state:'waiting',amount:price,created:now()});
   }
   async function paid(id,transactionId){
     const row=db.read(id);
@@ -89,6 +90,8 @@ export function registerInstant(app,{verify,notify,limit,ip,env=process.env}){
   if(!env.INSTANT_VIVA_KEY||!env.OPENAI_API_KEY||!env.SUNO_API_KEY||env.INVOICE_MODE!=='live')
     throw Error('Missing instant service configuration');
   const db=records(dataRoot(env)), api=provider(env), jobs=engine(db,api,verify,notify);
+  const budget=lyricBudget(dataRoot(env),'Customer',body=>writeLyrics(body,env,fetch,1));
+  app.get('/api/instant/budget',(req,res)=>res.set('Cache-Control','private, no-store').json(budget.info(req,res)));
   const run=id=>jobs.tick(id).catch(()=>console.error('[instant] storage error',id));
   // One worker per service. Recover paid jobs and unfinished deliveries on startup.
   const queue=new Set();
@@ -121,14 +124,14 @@ export function registerInstant(app,{verify,notify,limit,ip,env=process.env}){
   void drain();
   async function accept(id,tx){
     if(!await jobs.paid(id,tx))return false;
+    budget.complete(db.read(id).budgetRef);
     queue.add(id);
     void run(id);
     return true;
   }
   app.post('/api/instant/lyrics',async(req,res)=>{
     if(!req.is('application/json')||!limit('lyrics:'+ip(req),3600000,6)||!limit('lyrics-all',3600000,120))return res.sendStatus(429);
-    try{res.set('Cache-Control','no-store').json({lyrics:await writeLyrics(req.body,env)});}
-    catch{res.sendStatus(502);}
+    try{res.set('Cache-Control','no-store');await budget.generate(req,res);}catch{res.sendStatus(502);}
   });
   // Untrusted Suno notices never supply song URLs or authorize a payment.
   app.post('/api/instant/notice',(_,res)=>res.sendStatus(200));
@@ -148,6 +151,7 @@ export function registerInstant(app,{verify,notify,limit,ip,env=process.env}){
       if(!row||req.get('Authorization')!=='Bearer '+row.token)return res.sendStatus(404);
       const paid=!!row.transactionId&&row.state!=='waiting';
       const expired=paid&&Date.now()-row.paidAt>=14*day;
+      if(req.params.file==='summary')return res.json({expired,...(paid&&!expired?{title:row.song.title,paidAt:row.paidAt}:{})});
       const invoice=paid&&readInvoice(dataRoot(env),row);
       if(!req.params.file)return res.json(!paid?{state:'waiting',count:0}:{
         state:expired?'expired':row.state,count:expired?0:row.files?.length||0,invoice:!!invoice,
@@ -160,6 +164,6 @@ export function registerInstant(app,{verify,notify,limit,ip,env=process.env}){
       await streamAudio(row.files[req.params.file],res);
     }catch{if(!res.headersSent)res.sendStatus(503);else res.destroy();}
   });
-  return {live,accept,has:id=>!!db.read(id),create(id,song){const row=jobs.create(id,song);queue.add(id);return id+'.'+row.token;}};
+  return {live,accept,has:id=>!!db.read(id),create(id,song,req){const row=jobs.create(id,song,budget.reference(req));queue.add(id);return id+'.'+row.token;}};
 }
 

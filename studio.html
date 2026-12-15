@@ -73,13 +73,18 @@ summary{cursor:pointer;color:var(--gold)}
   h1,h2,#full,summary{overflow-wrap:anywhere}
   #results{gap:12px;margin:16px 0}
 }
+#restart{width:auto;margin:0 0 14px;padding:10px 16px}
+#versions{display:flex;flex-wrap:wrap;gap:8px}#versions button{flex:1;min-width:135px;font-size:14px;padding:10px}
+#quota{margin:12px 0;color:var(--gold)}
+#past{margin:20px auto}#past a{display:block;background:#101b28;padding:14px;border:1px solid var(--line);border-radius:12px;margin:8px 0;overflow-wrap:anywhere}
 </style>
 <main>
 <header><a href="https://enzenem.hu/"><i class="disc"></i>EnZenem</a><span id="badge">Saját stúdió</span></header>
+<button type="button" class="secondary" id="restart">＋ Új dal az elejétől</button>
 <aside id="result" hidden>
 <div class="track"><span>EnZenem · A dalod</span><span id="clock"></span></div>
 <h1 id="name"></h1><p id="status" role="status"></p><div id="results"></div>
-<div id="docs" hidden>
+<div id="docs" hidden><small id="deadline"></small>
 <a hidden class="doc" id="wordsFile" download>↓ Dalszöveg letöltése (PDF)</a>
 <a class="doc" id="sampleFile" download>↓ Mintaszámla letöltése (PDF)</a>
 <small>Próbarendelés · Nem történt fizetés.</small>
@@ -103,7 +108,7 @@ summary{cursor:pointer;color:var(--gold)}
 <label for="brief">Mesélj egy kicsit!</label>
 <textarea id="brief" rows="4" maxlength="2000" placeholder="Kinek szól a dal? Melyik közös pillanatot őrzöd?"></textarea>
 <button type="button" class="secondary" id="write">Dalszöveg készítése a történetemből</button>
-<small id="hint" role="status"></small>
+<small id="quota" role="status"></small><div id="versions"></div><small id="hint" role="status"></small>
 </div>
 <div id="words">
 <label for="lyrics">Dalszöveg · szabadon átírhatod</label>
@@ -167,6 +172,61 @@ const steps=[
  ['Saját dalszöveg','Beillesztem, amit írtam',9,'own'],['A történetemből','Segítséget kérek az íráshoz',10,'story']]]
 ];
 let choices=[],approvedSong=null;
+
+let budget=null,writing=false,versions=[];
+function paintBudget(){
+  if(!budget)return;
+  const left=budget.remaining;
+  $('quota').textContent=left===2?'Ehhez a dalhoz két dalszöveget kérhetsz.':left===1?'Még egy dalszöveget kérhetsz ehhez a dalhoz.':'Mindkét lehetőséget felhasználtad. A szöveget továbbra is szabadon szerkesztheted.';
+  $('write').hidden=left===0;
+  $('write').disabled=writing||!left;
+  if(!writing)$('write').textContent=left===1?'Második dalszöveg készítése':'Dalszöveg készítése a történetemből';
+  $('versions').replaceChildren();
+  versions.forEach((v,i)=>{
+    const b=document.createElement('button');b.type='button';b.className='secondary';
+    b.textContent=(i+1)+'. szöveg betöltése';
+    b.disabled=writing;
+    b.onclick=()=>{
+      if($('lyrics').value&&!versions.includes($('lyrics').value)&&!confirm('A kézi módosításaid elvesznek. Visszatöltöd a szöveget?'))return;
+      $('lyrics').value=v;$('lyrics').scrollTop=0;$('approved').checked=false;update();
+    };
+    $('versions').append(b);
+  });
+}
+async function syncBudget(){
+  if(!true)return;
+  try{
+    const response=await fetch('/dalproba/budget',{cache:'no-store'});
+    if(!response.ok)return;
+    const state=await response.json();
+    if(budget&&budget.draft!==state.draft)versions=[];
+    budget=state;paintBudget();
+  }catch{}
+}
+async function generateText(input){
+  await syncBudget();
+  if(!budget||!budget.remaining)throw Object.assign(Error(),{studioMessage:'A szövegírás most nem elérhető. A szövegedet tovább szerkesztheted.'});
+  const response=await fetch('/dalproba/lyrics',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({...input,draft:budget.draft})});
+  const result=await response.json().catch(()=>({}));
+  if(!response.ok){
+    if(response.status===409||response.status===429)await syncBudget();
+    throw Object.assign(Error(),{studioMessage:!budget.remaining?'A két szövegírási lehetőség elfogyott.':response.status===429?'Kérjük, próbáld meg később.':'A szöveg most nem készült el. Próbáld újra.'});
+  }
+  budget={draft:result.draft,remaining:result.remaining};
+  versions.push(result.lyrics);
+  return result.lyrics;
+}
+function freshStart(){
+  if(writing)return;
+  if(!$('studio').hidden&&($('lyrics').value||$('brief').value)&&!confirm('Törlöd a félkész szöveget és a választásaidat? Az eddigi szövegírási lehetőségeid nem újulnak meg.'))return;
+  try{sessionStorage.removeItem('studioDraft2');}catch{}
+  $('studio').reset();
+  for(const key of ['title','brief','lyrics'])$(key).value='';
+  location.replace(location.pathname+'?uj=1');
+}
+$('restart').onclick=freshStart;
+window.addEventListener('pageshow',e=>{if(e.persisted)location.reload();});
+
 const chosen=i=>steps[i][2][choices[i]];
 const instrumental=()=>chosen(3)?.[3]==='instrumental';
 function data(){
@@ -175,7 +235,7 @@ function data(){
 }
 function update(){
   $('counter').textContent=$('lyrics').value.length>=4800?'A dalszöveg legfeljebb 5000 karakter lehet.':'';
-  try{sessionStorage.setItem('studioDraft1',JSON.stringify({choices,step,...data()}));}catch{}
+  try{sessionStorage.setItem('studioDraft2',JSON.stringify({choices,step,...data(),versions,draftId:budget?.draft}));}catch{}
 }
 function render(){
   const editor=step===5,inst=instrumental(),total=inst?5:6;
@@ -192,6 +252,7 @@ function render(){
   $('editor').hidden=!editor;$('options').hidden=editor;
   $('options').replaceChildren();$('chips').replaceChildren();
   if(editor){
+    paintBudget();
     $('story').hidden=inst||chosen(4)?.[3]!=='story';
     $('words').hidden=inst;
     for(let i=0;i<(inst?4:5);i++){
@@ -234,20 +295,19 @@ $('write').onclick=async()=>{
   const {title,styles,brief,vocal}=data();
   if(!title.trim()||!brief.trim())return $('hint').textContent='Írd be a címet és legalább egy mondatot.';
   if($('lyrics').value&&!confirm('Új szöveget írjunk a mostani helyére?'))return;
-  lock(true);
+  writing=true;lock(true);
   const started=Date.now();
   const clock=()=>{$('write').textContent='Készül a dalszöveged · '+fmt((Date.now()-started)/1000);};
   clock();
   const t=setInterval(clock,1000);
   $('hint').textContent='Az első változatot még szabadon alakíthatod.';
   try{
-    const r=await api('lyrics',{title,styles,brief,vocal});
-    $('lyrics').value=r.lyrics;
+    $('lyrics').value=await generateText({title,styles,brief,vocal});
     $('approved').checked=false;update();
     $('hint').textContent='Elkészült a dalszöveg. Olvasd át, és írd át, ahol szeretnéd.';
     $('lyrics').scrollTop=0;
   }catch(e){$('hint').textContent=e.studioMessage||'Most nem sikerült megírni a dalszöveget. Próbáld meg később.';}
-  finally{clearInterval(t);lock(false);$('write').textContent='Új dalszöveg készítése';}
+  finally{clearInterval(t);writing=false;lock(false);paintBudget();}
 };
 let cycle=0,tick,poll,urls=[];
 function stop(){
@@ -329,6 +389,7 @@ function openSong(id){
       if(seq!==cycle)return;
       start=j.start;errors=0;
       $('name').textContent=j.title;
+      $('deadline').textContent='Letöltési határidő magyar idő szerint: '+new Date(j.start+14*86400000).toLocaleString('hu-HU',{timeZone:'Europe/Budapest'});
       if($('docs').hidden){
         $('docs').hidden=false;
         $('sampleFile').href='/dalproba/sample/'+id;
@@ -380,29 +441,34 @@ $('studio').onsubmit=async e=>{
   const id=crypto.randomUUID().replaceAll('-','');
   try{
     const r=await api('generate',{id,title,styles,vocal,lyrics:vocal==='instrumental'?'':lyrics,approved:true});
+    try{sessionStorage.removeItem('studioDraft2');}catch{}
     openSong(r.id);
   }catch(err){
     $('note').textContent='Nem tudjuk megerősíteni, hogy elindult a dalkészítés. Újabb próbálkozás előtt nézd meg a korábbi dalaidat.';
     try{if((await historyList()).some(j=>j.id===id))openSong(id);}catch{}
   }finally{lock(false);}
 };
-$('new').onclick=()=>{
-  stop();window.history.replaceState(null,'',location.pathname);
-  $('studio').reset();$('result').hidden=true;$('studio').hidden=false;
-  $('hint').textContent='';$('write').textContent='Dalszöveg készítése a történetemből';
-  choices=[];step=0;render();
-};
-function init(){
+$('new').onclick=freshStart;
+async function init(){
+  await syncBudget();
   try{
-    const draft=JSON.parse(sessionStorage.getItem('studioDraft1'));
-    if(draft&&Number.isInteger(draft.step)&&draft.step>=0&&draft.step<=5){
+    sessionStorage.removeItem('studioDraft1');
+    if(new URLSearchParams(location.search).has('uj')){
+      $('studio').reset();
+      for(const field of ['title','brief','lyrics'])$(field).value='';
+      window.history.replaceState(null,'',location.pathname);
+      sessionStorage.removeItem('studioDraft2');
+    }
+    const draft=JSON.parse(sessionStorage.getItem('studioDraft2'));
+    if(draft&&(!budget||!draft.draftId||draft.draftId===budget.draft)&&Number.isInteger(draft.step)&&draft.step>=0&&draft.step<=5){
+      versions=Array.isArray(draft.versions)?draft.versions.slice(0,2):[];
       choices=draft.choices;
       for(let i=0;i<draft.step;i++)if(!(i===4&&instrumental())&&!chosen(i))throw studioError();
       step=draft.step;
       for(const k of ['title','brief','lyrics'])$(k).value=draft[k]||'';
     }
   }catch{step=0;choices=[];}
-  $('studio').hidden=false;render();
+  $('studio').hidden=false;render();paintBudget();
   if(/^#[a-f0-9]{32}$/.test(location.hash))openSong(location.hash.slice(1));
   historyList().catch(()=>{});
 }

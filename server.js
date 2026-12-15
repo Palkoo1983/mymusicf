@@ -790,7 +790,7 @@ app.post("/api/payment/create", async (req, res) => {
 
     // Rendelés adat elmentése (enz_ref + orderCode)
     let ticket;
-    if(automatic)ticket=instant.create(orderCode,data);
+    if(automatic)ticket=instant.create(orderCode,data,req);
     else {
       storePendingOrder(enzRef, securedOrder);
       storePendingOrder(orderCode, securedOrder);
