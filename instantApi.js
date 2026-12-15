@@ -1,3 +1,4 @@
+import {normalizeLyrics} from './public/hungarianLyrics.js';
 import {suno} from './studioApi.js';
 export {writeLyrics,musicBody} from './studioApi.js';
 export function provider(env,request=fetch){
@@ -19,6 +20,6 @@ export function normalizeInstant(input){
   return {
     package:'instant', buyer:field(input.buyer,100), address:field(input.address,180), email:field(input.email,254), title:field(input.title,80),
     styles:field(input.styles,500),vocal:input.vocal,consent:true,approved:true,
-    lyrics:input.vocal==='instrumental'?'':field(input.lyrics,5000)
+    lyrics:input.vocal==='instrumental'?'':field(normalizeLyrics(field(input.lyrics,5000)),5000)
   };
 }

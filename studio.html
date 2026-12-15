@@ -113,7 +113,8 @@ summary{cursor:pointer;color:var(--gold)}
 <div id="words">
 <label for="lyrics">Dalszöveg · szabadon átírhatod</label>
 <textarea id="lyrics" rows="9" placeholder="Illeszd be ide a dalszövegedet…"></textarea>
-<small id="counter" role="status"></small></div>
+<small id="pronunciation" role="status" hidden style="color:var(--gold);margin:8px 0">A számokat betűvel írtuk ki. Nézd át a kiejtést, és javítsd, ha másképp énekelnéd.</small>
+<small id="counter"  role="status"></small></div>
 <div id="final">
 <small id="lengthInfo" style="color:var(--gold);margin-bottom:6px">A dal hossza a szöveghez igazodik, legfeljebb 6 percet kérünk.</small>
 <small id="lengthAdvice" hidden>Ennyi szöveg és hangszeres rész hat percben is szűkös lehet. Ha fontos a nyugodt tempó és a teljes lezárás, érdemes rövidítened.</small>
@@ -128,6 +129,8 @@ summary{cursor:pointer;color:var(--gold)}
 <section id="past" hidden><h2>Korábbi dalaim</h2><p>A dalokat 14 napon belül töltsd le.</p><div id="history"></div></section></main>
 <script type="module">
 import {planSong} from '/songLength.js';
+import {normalizeLyrics} from '/hungarianLyrics.js';
+window.normalizeLyrics=normalizeLyrics;
 window.planSong=planSong;
 showLength();
 </script>
@@ -240,10 +243,31 @@ function data(){
   return {title:$('title').value,styles:[chosen(0)?.[0],chosen(1)?.[3],chosen(2)?.[3]].join(', '),
     vocal:chosen(3)?.[3],lyrics:$('lyrics').value,brief:$('brief').value};
 }
+function applyNumbers(){
+  if(!window.normalizeLyrics||step!==5||instrumental()||approvedSong)return false;
+  const box=$('lyrics'),before=box.value;
+  const after=window.normalizeLyrics(before);
+  if(after===before)return false;
+  const cursor=box.selectionStart,top=box.scrollTop;
+  box.value=after;
+  const pos=after.length-window.normalizeLyrics(before.slice(cursor)).length;
+  box.setSelectionRange(pos,pos);box.scrollTop=top;
+  $('approved').checked=false;
+  $('pronunciation').hidden=false;
+  update();
+  return true;
+}
+$('lyrics').onblur=applyNumbers;
+$('lyrics').oninput=e=>{
+  if(e.inputType==='insertFromPaste'||e.inputType==='insertFromDrop')applyNumbers();
+  if(!$('lyrics').value)$('pronunciation').hidden=true;
+};
 function showLength(){
   if(!window.planSong||step!==5)return;
   if(!instrumental()&&$('lyrics').value.trim().length>5000){$('lengthInfo').textContent='';$('lengthAdvice').hidden=true;return;}
-  const {seconds,crowded}=window.planSong(data());
+  const song=data();
+  if(window.normalizeLyrics)song.lyrics=window.normalizeLyrics(song.lyrics);
+  const {seconds,crowded}=window.planSong(song);
   const duration=Math.floor(seconds/60)+' perc'+(seconds%60?' '+seconds%60+' mp':'');
   $('lengthInfo').textContent='Tervezett dalhossz · '+duration+' változatonként. A kész dalok hossza eltérhet.';
   $('lengthAdvice').hidden=!crowded;
@@ -326,6 +350,7 @@ $('write').onclick=async()=>{
     $('approved').checked=false;update();
     $('hint').textContent='Elkészült a dalszöveg. Olvasd át, és írd át, ahol szeretnéd.';
     $('lyrics').scrollTop=0;
+    $('pronunciation').hidden=!/\d/.test(brief);
   }catch(e){$('hint').textContent=e.studioMessage||'Most nem sikerült megírni a dalszöveget. Próbáld meg később.';}
   finally{clearInterval(t);writing=false;lock(false);paintBudget();}
 };
@@ -454,6 +479,8 @@ function openSong(id){
 }
 $('studio').onsubmit=async e=>{
   e.preventDefault();
+  if(applyNumbers())return $('note').textContent='Olvasd át a betűvel kiírt számokat, majd hagyd jóvá újra a szöveget.';
+  if(!approvedSong&&!instrumental()&&!window.normalizeLyrics&&/\d/.test($('lyrics').value.replace(/\[[^\]\n]*\]/g,'')))return $('note').textContent='A számok átalakítása most nem érhető el. Írd ki őket betűvel, vagy frissítsd az oldalt.';
   if(step!==5||!$('studio').reportValidity()||!$('approved').checked||$('next').disabled)return;
   const {title,styles,lyrics,vocal}=data();
   if(!title.trim()||(vocal!=='instrumental'&&!lyrics.trim()))return $('note').textContent='Hiányzik a cím vagy a szöveg.';
