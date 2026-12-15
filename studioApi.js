@@ -1,3 +1,4 @@
+import {planSong} from './public/songLength.js';
 import {lyricBudget} from './lyricBudget.js';
 import {trialMail,samplePDF,lyricsPDF} from './songDocuments.js';
 import fs from 'node:fs';
@@ -15,9 +16,12 @@ function field(value,max){
 }
 export function musicBody(song,origin){
   const instrumental=song.vocal==='instrumental';
+  const {seconds,solos}=planSong(song);
+  const ending=instrumental?'':', natural vocal phrasing, steady tempo through the final verse, complete lyrics, '+
+    (solos?'let the instrumental solo resolve fully, ':'')+'leave room for a natural ending and final note decay';
   return {
-    model:'V6_1', customMode:true, instrumental, duration:210, maxMode:true,
-    title:song.title, style:song.styles,
+    model:'V6_1', customMode:true, instrumental, duration:seconds, maxMode:true,
+    title:song.title, style:song.styles+ending,
     ...(!instrumental && {lyrics:song.lyrics,vocalGender:song.vocal==='male'?'m':'f'}),
     callBackUrl:origin+'/dalproba/notice'
   };
@@ -165,7 +169,7 @@ export function registerStudio(app,env=process.env,send){
   app.use('/dalproba',(req,res,next)=>{
     res.set({'Cache-Control':'private, no-store','X-Robots-Tag':'noindex, nofollow','Referrer-Policy':'no-referrer',
       'X-Frame-Options':'DENY','X-Content-Type-Options':'nosniff',
-      'Content-Security-Policy':"default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'self'; media-src blob: 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'"});
+      'Content-Security-Policy':"default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'self'; media-src blob: 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'"});
     next();
   });
   app.post('/dalproba/notice',(_,res)=>res.sendStatus(200));
