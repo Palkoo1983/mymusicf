@@ -74,7 +74,7 @@ form.addEventListener('submit', async (e) => {
     package: (fd.get('package') || 'basic').toString(),
     delivery_label: (form.querySelector('[name=delivery_label]') || {}).value || '',
     delivery_extra: (form.querySelector('[name=delivery_extra]') || {}).value || '0',
-    // Céges számlázási adatok
+    invoice_name: fd.get('invoice_name') || '',
   invoice_company: !!(form.querySelector('[name=invoice_company]') || {}).checked,
   invoice_company_name: (form.querySelector('[name=invoice_company_name]') || {}).value || '',
   invoice_vat_number: (form.querySelector('[name=invoice_vat_number]') || {}).value || '',

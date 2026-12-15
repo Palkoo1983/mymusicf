@@ -15,7 +15,7 @@ import fs from 'fs';
 import PDFDocument from 'pdfkit';
 import crypto from 'crypto';
 import {
-  normalizeOrderForPayment,
+  normalizeOrderForPayment, invoiceBuyer,
   responseJsonPreservingOrderCode,
   validateVivaTransaction
 } from './paymentSecurity.js';
@@ -288,6 +288,7 @@ const INVOICE_SEED = {
  */
 async function generateInvoicePDF({ mode, total, order }) {
   const isTest = mode === 'test';
+  const {buyerName,buyerAddress,buyerVat}=invoiceBuyer(order);
   const invoiceNo = await getNextInvoiceNumber(isTest);
 
   const doc = new PDFDocument({ size: 'A4', margin: 50 });
@@ -311,18 +312,6 @@ async function generateInvoicePDF({ mode, total, order }) {
     const dateStr = today.toLocaleDateString('hu-HU');
 
     const o = order || {};
-    const isCompany =
-      !!(o.invoice_company && o.invoice_company !== 'false' && o.invoice_company !== '0');
-
-    const buyerName = o.package==='instant' && o.instantId ? o.buyer : isCompany
-      ? (o.invoice_company_name || 'Céges vevő')
-      : (o.email ? `Magánszemély (${o.email})` : 'Magánszemély');
-
-    const buyerVat = isCompany ? (o.invoice_vat_number || '') : '';
-    const buyerAddress = o.package==='instant' && o.instantId ? o.address : isCompany
-      ? (o.invoice_address || '')
-      : (o.email ? `E-mail: ${o.email}` : '');
-
     const pkg = (o.package || o.format || 'basic').toString().toLowerCase();
     let itemName = '2 dalváltozat + PDF - MP3';
     if (pkg === 'instant') itemName = 'Azonnali dalgenerálás - MP3';
@@ -358,7 +347,7 @@ async function generateInvoicePDF({ mode, total, order }) {
       .text(`Adószám: ${INVOICE_SEED.taxNumber}`)
       .text(`Statisztikai számjel: ${INVOICE_SEED.statNumber}`)
       .text(`Székhely: ${INVOICE_SEED.address}`)
-      .text('Adózás: Alanyi adómentes (AAM – ÁFA tartalma 0%)');
+      .text('Adózás: Alanyi adómentes (AAM)');
 
     doc.moveDown(1);
 
@@ -399,7 +388,7 @@ async function generateInvoicePDF({ mode, total, order }) {
     doc.moveDown(1);
 
     doc.fontSize(8).fillColor('gray')
-      .text('Megjegyzés: a számla alanyi adómentes, ÁFA tartalma 0%.', 50, doc.y, { width: 500 });
+      .text('A szolgáltatás alanyi adómentes (AAM).', 50, doc.y, { width: 500 });
 
     if (pkg==='instant' && o.instantId) doc.moveDown().fontSize(10).fillColor('black')
       .text('Rendelésszám: '+o.instantId+' · Dal: '+o.title,50,doc.y,{width:500});
@@ -719,6 +708,7 @@ app.post("/api/payment/create", async (req, res) => {
     let data;
     try {
       data = req.body?.package==='instant' ? normalizeInstant(req.body) : normalizeOrderForPayment(req.body || {});
+      invoiceBuyer(data);
     } catch (validationError) {
       return res.status(400).json({ ok: false, message: validationError.message || 'Érvénytelen rendelési adatok.' });
     }

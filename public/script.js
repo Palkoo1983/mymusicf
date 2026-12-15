@@ -871,6 +871,13 @@ document.addEventListener('DOMContentLoaded', () => {
 
   function syncInvoiceFields() {
     const on = !!chk.checked;
+    const person = form.querySelector('[name="invoice_name"]');
+    if(person){
+      person.disabled=on;
+      person.required=!on;
+      person.closest('label').hidden=on;
+    }
+    box.querySelectorAll('input').forEach(input=>input.required=on);
     box.style.display = on ? 'block' : 'none';
     box.querySelectorAll('input').forEach(inp => {
       if (on) {

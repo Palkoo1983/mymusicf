@@ -155,6 +155,7 @@
     "6 óra (+6 500 Ft)": "6 hours (+6,500 HUF)",
     "Dal címe (opcionális)": "Song title (optional)",
     "E-mail (ahová a számlát és zenét küldjük)": "Email (where we send the invoice and the song)",
+    "Számlázási név": "Billing name",
     "Céges számlát kérek": "I need a company invoice",
     "Cégnév": "Company name",
     "Adószám": "Tax number",
