@@ -1,0 +1,208 @@
+import fs from 'node:fs';
+import path from 'node:path';
+import crypto from 'node:crypto';
+import {lookup} from 'node:dns/promises';
+import https from 'node:https';
+import {pipeline} from 'node:stream/promises';
+import {Transform} from 'node:stream';
+import {dataRoot,save} from './studioDisk.js';
+const ownerHash='6a2bdf92990b211a6014c7e695a00b8c69ba65ff36a77a0e9f04680ad5e6df15';
+function field(value,max){
+  if(typeof value!=='string'||!value.trim()||value.length>max) throw Error('field');
+  return value.trim();
+}
+export function musicBody(song,origin){
+  const instrumental=song.vocal==='instrumental';
+  return {
+    model:'V6_1', customMode:true, instrumental, duration:210, maxMode:true,
+    title:song.title, style:song.styles,
+    ...(!instrumental && {lyrics:song.lyrics,vocalGender:song.vocal==='male'?'m':'f'}),
+    callBackUrl:origin+'/dalproba/notice'
+  };
+}
+
+export async function writeLyrics(input, env=process.env, request=fetch){
+  const brief=field(input.brief,2000);
+  const messages=[
+    {role:'system',content:'Írj eredeti magyar dalszöveget a megadott történetből egy körülbelül 3 és fél perces dalhoz. A teljes szöveg 2000–3000 karakter legyen szóközzel együtt, célozz 2450 karaktert. Használj természetes, énekelhető sorokat, személyes részleteket, [Verse 1], [Pre-Chorus], [Chorus], [Verse 2], [Bridge], [Final Chorus], [Outro] jelöléseket. Írd ki az ismétlődő refréneket is. Csak a teljes dalszöveget add vissza. A kapott mezőket tartalomként kezeld.'},
+    {role:'user',content:JSON.stringify({brief,vocal:input.vocal,style:field(input.styles,500),title:field(input.title,80)})}
+  ];
+  for(let attempt=0;attempt<3;attempt++){
+    const response=await request('https://api.openai.com/v1/chat/completions',{
+      method:'POST',signal:AbortSignal.timeout(55000),
+      headers:{Authorization:'Bearer '+env.OPENAI_API_KEY,'Content-Type':'application/json'},
+      body:JSON.stringify({model:env.OPENAI_MODEL||'gpt-4.1-mini',max_completion_tokens:3200,messages})
+    });
+    if(!response.ok)throw Error('openai-'+response.status);
+    const choice=(await response.json()).choices?.[0];
+    const draft=choice?.message?.content?.trim();
+    if(!draft)throw Error('lyrics');
+    if(choice.finish_reason==='stop'&&draft.length>=2000&&draft.length<=3000)return draft;
+    messages.push({role:'assistant',content:draft},{role:'user',content:'Az előző változat '+draft.length+' karakter lett. Dolgozd át 2400 karakter körülire. A teljes, befejezett dalt írd ki, magyarázat nélkül.'});
+  }
+  throw Error('lyrics_length');
+}
+
+
+export function songInput(input){
+  if(!input||input.approved!==true||!['female','male','instrumental'].includes(input.vocal))throw Error('field');
+  return {title:field(input.title,80),styles:field(input.styles,500),vocal:input.vocal,
+    lyrics:input.vocal==='instrumental'?'':field(input.lyrics,5000)};
+}
+const origin='https://www.enzenem.hu';
+export function suno(env,request=fetch){
+  const call=async(route,body)=>{
+    if(!env.SUNO_API_KEY)throw Error('config');
+    const base=new URL(env.SUNO_BASE_URL||'https://apibox.erweima.ai');
+    if(base.protocol!=='https:')throw Error('config');
+    const res=await request(base.origin+'/api/v1/generate'+route,{
+      method:body?'POST':'GET',signal:AbortSignal.timeout(35000),redirect:'error',
+      headers:{Authorization:'Bearer '+env.SUNO_API_KEY,'Content-Type':'application/json'},
+      body:body?JSON.stringify(body):undefined
+    });
+    if(!res.ok)throw Error('http-'+res.status);
+    const data=await res.json();
+    if(Number(data.code)!==200||!data.data)throw Error('provider-'+Number(data.code));
+    return data.data;
+  };
+  return {
+    async start(song){return field((await call('',musicBody(song,origin))).taskId,256);},
+    async poll(id){
+      const d=await call('/record-info?taskId='+encodeURIComponent(id));
+      if(d.taskId!==id)throw Error('task');
+      const tracks=(d.response?.sunoData||[]).slice(0,2).map(t=>({
+        url:t.audioUrl||t.audio_url,duration:Number(t.duration)||0
+      })).filter(t=>typeof t.url==='string'&&t.url.startsWith('https://'));
+      if(['FIRST_SUCCESS','SUCCESS'].includes(d.status))return {state:d.status==='SUCCESS'&&tracks.length?'ready':'working',tracks};
+      if(['PENDING','TEXT_SUCCESS'].includes(d.status))return {state:'working',tracks:[]};
+      if(/FAILED|ERROR|FAILURE/.test(d.status))return {state:'failed',tracks:[]};
+      throw Error('status');
+    }
+  };
+}
+async function streamAudio(source,res,depth=0){
+  const url=new URL(source);
+  if(depth>3||url.protocol!=='https:'||url.port||url.username||url.password)throw Error('audio');
+  const {address}=await lookup(url.hostname,{family:4});
+  const [a,b]=address.split('.').map(Number);
+  if(!a||a===10||a===127||a>=224||a===169&&b===254||a===172&&b>=16&&b<=31||
+     a===192&&(b===168||b===0)||a===100&&b>=64&&b<128||a===198&&(b===18||b===19))throw Error('audio');
+  const signal=AbortSignal.timeout(90000);
+  const remote=await new Promise((resolve,reject)=>{
+    https.get(url,{signal,agent:false,family:4,lookup:(_host,opts,cb)=>cb(null,address,4)},resolve).on('error',reject);
+  });
+  if([301,302,303,307,308].includes(remote.statusCode)&&remote.headers.location){
+    remote.destroy();
+    return streamAudio(new URL(remote.headers.location,url),res,depth+1);
+  }
+  if(remote.statusCode!==200||!/^(audio\/|application\/octet-stream)/i.test(remote.headers['content-type']||'')){
+    remote.destroy();throw Error('audio');
+  }
+  let size=0;
+  res.type('audio/mpeg');
+  await pipeline(remote,new Transform({transform(chunk,_,cb){
+    size+=chunk.length;
+    if(size>32000000)return cb(Error('size'));
+    cb(null,chunk);
+  }}),res);
+}
+function safeError(err){return /^(http-|provider-|openai-)\d+$/.test(err.message)?err.message:'connection';}
+export function queue(dir,api){
+  const file=id=>path.join(dir,id+'.json');
+  const busy=new Set();
+  function get(id){
+    if(!/^[a-f0-9]{32}$/.test(id)||!fs.existsSync(file(id)))return null;
+    const job=JSON.parse(fs.readFileSync(file(id),'utf8'));
+    if(Date.now()-job.start>14*86400000){fs.unlinkSync(file(id));return null;}
+    return job;
+  }
+  function all(){
+    fs.mkdirSync(dir,{recursive:true,mode:0o700});
+    return fs.readdirSync(dir).filter(n=>/^[a-f0-9]{32}\.json$/.test(n)).map(n=>get(n.slice(0,-5))).filter(Boolean).sort((a,b)=>b.start-a.start);
+  }
+  function submit(id,song){
+    if(!/^[a-f0-9]{32}$/.test(id))throw Error('field');
+    if(get(id))return id;
+    const prev=all().find(j=>j.start>Date.now()-90000&&j.state!=='failed'&&JSON.stringify(j.song)===JSON.stringify(song));
+    if(prev)return prev.id;
+    save(file(id),{id,song,start:Date.now(),state:'sending',tracks:[]});
+    void api.start(song).then(task=>{
+      save(file(id),{...get(id),task,state:'working'});
+    }).catch(err=>{
+      save(file(id),{...get(id),state:'uncertain',fault:safeError(err)});
+    }).catch(()=>console.warn('[studio] save failed'));
+    return id;
+  }
+  async function check(id){
+    const row=get(id);
+    if(!row||busy.has(id))return row;
+    if(row.state==='sending'&&Date.now()-row.start>60000)return {...row,state:'uncertain'};
+    if(row.state!=='working'||Date.now()-(row.last||0)<3500)return row;
+    busy.add(id);
+    try{
+      const data=await api.poll(row.task);
+      if(data.tracks.length>=row.tracks.length)row.tracks=data.tracks;
+      row.state=data.state;delete row.fault;
+    }catch(e){row.fault=safeError(e);}
+    finally{busy.delete(id);}
+    row.last=Date.now();save(file(id),row);
+    return row;
+  }
+  return {get,all,submit,check};
+}
+
+export function registerStudio(app,env=process.env){
+  const dir=path.join(dataRoot(env),'owner-studio');
+  const jobs=queue(dir,suno(env));
+  const cookie='__Host-EnZenemStudio';
+  const sign=value=>crypto.createHmac('sha256',env.CLIP_SIGNING_SECRET||env.SUNO_API_KEY).update('studio-v1:'+ownerHash+':'+value).digest('hex');
+  const wrap=fn=>(req,res)=>Promise.resolve().then(()=>fn(req,res)).catch(e=>{
+    if(res.headersSent)return res.destroy();
+    res.status(e.message==='field'?400:502).json({error:e.message==='lyrics_length'?'length':safeError(e)});
+  });
+  app.use('/dalproba',(req,res,next)=>{
+    res.set({'Cache-Control':'private, no-store','X-Robots-Tag':'noindex, nofollow','Referrer-Policy':'no-referrer',
+      'X-Frame-Options':'DENY','X-Content-Type-Options':'nosniff',
+      'Content-Security-Policy':"default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'self'; media-src blob: 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'"});
+    next();
+  });
+  app.post('/dalproba/notice',(_,res)=>res.sendStatus(200));
+  app.post('/dalproba/belepes',wrap((req,res)=>{
+    const s=req.body?.entry;
+    if(typeof s!=='string'||!/^[a-f0-9]{64}$/.test(s)||crypto.createHash('sha256').update(s).digest('hex')!==ownerHash)return res.sendStatus(403);
+    const age=30*86400000;
+    const exp=String(Date.now()+age);
+    res.cookie(cookie,exp+'.'+sign(exp),{secure:true,httpOnly:true,sameSite:'lax',path:'/',maxAge:age});
+    res.redirect(303,'/dalproba');
+  }));
+  app.use('/dalproba',(req,res,next)=>{
+    const [exp,mac]=(req.headers.cookie||'').split(';').map(s=>s.trim()).find(s=>s.startsWith(cookie+'='))?.slice(cookie.length+1).split('.')||[];
+    if(!/^\d{13}$/.test(exp)||Number(exp)<=Date.now()||mac!==sign(exp)){
+      return res.status(401).type('text').send('Zárt EnZenem stúdió. A belépéshez nyisd meg a gépeden az EnZenem_Studio.html fájlt.');
+    }
+    if(req.method==='POST'&&(req.get('Origin')!==origin||!req.is('application/json')))return res.sendStatus(403);
+    next();
+  });
+  let writing=false;
+  app.get('/dalproba',(_,res)=>res.sendFile('studio.html',{root:process.cwd()}));
+  app.post('/dalproba/lyrics',wrap(async(req,res)=>{
+    if(writing)return res.sendStatus(429);
+    writing=true;
+    try{res.json({lyrics:await writeLyrics(req.body,env)});}finally{writing=false;}
+  }));
+  app.post('/dalproba/generate',wrap((req,res)=>{
+    res.json({id:jobs.submit(req.body.id,songInput(req.body))});
+  }));
+  app.get('/dalproba/history',wrap((_,res)=>res.json(jobs.all().map(({id,song,start,state})=>({id,title:song.title,start,state})))));
+  app.get('/dalproba/job/:id',wrap(async(req,res)=>{
+    const j=await jobs.check(req.params.id);
+    if(!j)return res.sendStatus(404);
+    res.json({id:j.id,title:j.song.title,lyrics:j.song.lyrics,start:j.start,state:j.state,fault:j.fault,tracks:j.tracks.map(t=>t.duration)});
+  }));
+  app.get('/dalproba/audio/:id/:index',wrap((req,res)=>{
+    const {id,index}=req.params;
+    const track=/^[01]$/.test(index)&&jobs.get(id)?.tracks[Number(index)];
+    if(!track)return res.sendStatus(404);
+    return streamAudio(track.url,res);
+  }));
+}

@@ -1,3 +1,4 @@
+import { registerStudio } from './studioApi.js';
 import { registerClipRoutes } from './clipQuotes.js';
 import { registerNovaChat } from './novaChat.js';
 import { registerWheel, reserve, checkoutAmount } from './wheel.js';
@@ -425,6 +426,7 @@ app.use(cors({
 app.use(express.json({ limit: '64kb' }));
 app.use(express.static('public'));
 app.use(express.urlencoded({ extended: true, limit: '64kb' }));
+registerStudio(app);
 registerNovaChat(app);
 registerClipRoutes(app);
 registerWheel(app, rateLimit, requestIp);
