@@ -605,7 +605,13 @@ function stopVideo(btn) {
       <button class="tab" data-target="videoclips"><span class="gold-text">Videoklipek</span><small class="clip-new">ÚJ</small></button>
       <button class="tab" data-target="refs"><span class="gold-text">Referenciák</span></button>
       <button class="tab" data-target="contact"><span class="gold-text">Kapcsolat</span></button>
+      <a id="instant-menu" class="gold-text" style="display:none;padding:12px" href="/azonnali">Azonnali dalgenerálás</a>
     </nav>
+    <script>
+      fetch('/api/instant/config').then(r=>r.json()).then(c=>{
+        if(c.live)document.getElementById('instant-menu').style.display='inline-flex';
+      }).catch(()=>{});
+    </script>
   </header>
 
   <main>
