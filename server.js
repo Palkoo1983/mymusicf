@@ -10,12 +10,13 @@ import express from 'express';
 import cors from 'cors';
 import nodemailer from 'nodemailer';
 import dotenv from 'dotenv';
+import {manualOrderEmails} from './manualOrderEmails.js';
 import { safeAppendOrderRow, getAndIncrementInvoiceSeq } from './sheetsLogger.js';
 import fs from 'fs';
 import PDFDocument from 'pdfkit';
 import crypto from 'crypto';
 import {
-  normalizeOrderForPayment,
+  normalizeOrderForPayment, invoiceBuyer,
   responseJsonPreservingOrderCode,
   validateVivaTransaction
 } from './paymentSecurity.js';
@@ -267,8 +268,8 @@ const ENV = {
   RESEND_API_KEY: process.env.RESEND_API_KEY,
   RESEND_ONLY: (process.env.RESEND_ONLY || '').toString().toLowerCase() === 'true'
 };
-const INVOICE_MODE = (process.env.INVOICE_MODE || 'test').toString().toLowerCase(); 
-// 'off' | 'test' | 'live'
+
+// Studio-only invoice configuration
 
 
 const INVOICE_SEED = {
@@ -288,6 +289,7 @@ const INVOICE_SEED = {
  */
 async function generateInvoicePDF({ mode, total, order }) {
   const isTest = mode === 'test';
+  const {buyerName,buyerAddress,buyerVat}=invoiceBuyer(order);
   const invoiceNo = await getNextInvoiceNumber(isTest);
 
   const doc = new PDFDocument({ size: 'A4', margin: 50 });
@@ -311,18 +313,6 @@ async function generateInvoicePDF({ mode, total, order }) {
     const dateStr = today.toLocaleDateString('hu-HU');
 
     const o = order || {};
-    const isCompany =
-      !!(o.invoice_company && o.invoice_company !== 'false' && o.invoice_company !== '0');
-
-    const buyerName = o.package==='instant' && o.instantId ? o.buyer : isCompany
-      ? (o.invoice_company_name || 'Céges vevő')
-      : (o.email ? `Magánszemély (${o.email})` : 'Magánszemély');
-
-    const buyerVat = isCompany ? (o.invoice_vat_number || '') : '';
-    const buyerAddress = o.package==='instant' && o.instantId ? o.address : isCompany
-      ? (o.invoice_address || '')
-      : (o.email ? `E-mail: ${o.email}` : '');
-
     const pkg = (o.package || o.format || 'basic').toString().toLowerCase();
     let itemName = '2 dalváltozat + PDF - MP3';
     if (pkg === 'instant') itemName = 'Azonnali dalgenerálás - MP3';
@@ -358,7 +348,7 @@ async function generateInvoicePDF({ mode, total, order }) {
       .text(`Adószám: ${INVOICE_SEED.taxNumber}`)
       .text(`Statisztikai számjel: ${INVOICE_SEED.statNumber}`)
       .text(`Székhely: ${INVOICE_SEED.address}`)
-      .text('Adózás: Alanyi adómentes (AAM – ÁFA tartalma 0%)');
+      .text('Adózás: Alanyi adómentes (AAM)');
 
     doc.moveDown(1);
 
@@ -399,7 +389,7 @@ async function generateInvoicePDF({ mode, total, order }) {
     doc.moveDown(1);
 
     doc.fontSize(8).fillColor('gray')
-      .text('Megjegyzés: a számla alanyi adómentes, ÁFA tartalma 0%.', 50, doc.y, { width: 500 });
+      .text('A szolgáltatás alanyi adómentes (AAM).', 50, doc.y, { width: 500 });
 
     if (pkg==='instant' && o.instantId) doc.moveDown().fontSize(10).fillColor('black')
       .text('Rendelésszám: '+o.instantId+' · Dal: '+o.title,50,doc.y,{width:500});
@@ -719,6 +709,7 @@ app.post("/api/payment/create", async (req, res) => {
     let data;
     try {
       data = req.body?.package==='instant' ? normalizeInstant(req.body) : normalizeOrderForPayment(req.body || {});
+      invoiceBuyer(data);
     } catch (validationError) {
       return res.status(400).json({ ok: false, message: validationError.message || 'Érvénytelen rendelési adatok.' });
     }
@@ -934,114 +925,9 @@ app.get("/api/payment/success", async (req, res) => {
   if (enzRef) deletePendingOrder(enzRef);
   if (orderCode) deletePendingOrder(orderCode);
 
-  // ====== EMAIL + SZÁMLA (AZ EREDETI LOGIKÁDDAL) ======
+  // Paid manual orders only. Invoices are issued separately in NAV Online Számlázó.
   try {
-    const customer = o.email || "";
-    const english = o.ui_language === "en";
-    const adminEmail = ENV.TO_EMAIL || ENV.SMTP_USER;
-    const deliveryLabel = o.delivery_label || o.delivery || "48 óra";
-    const pkg = (o.package || o.format || "basic").toString().toLowerCase();
-    const format =
-      pkg === "video" ? "MP4" : pkg === "premium" ? "WAV" : "MP3";
-
-    const amount = expectedAmount; // Ft-ban, ezt adjuk a számlához
-    const safeDeliveryLabel = escapeHtml(english
-      ? (o.delivery_extra === '6500' ? '6 hours' : o.delivery_extra === '3000' ? '24 hours' : '48 hours')
-      : deliveryLabel);
-    const safeEmail = escapeHtml(o.email || '');
-    const safePackage = escapeHtml(o.package || o.format || '');
-    const safeStyles = escapeHtml(o.styles || o.style || '');
-    const safeVocal = escapeHtml(o.vocal || '');
-    const safeLanguage = escapeHtml(o.language || '');
-    const safeBrief = escapeHtml(o.brief || '').replace(/\n/g, '<br/>');
-
-    // --- Ügyfél HTML (változatlan szöveg) ---
-    const customerHtml = english ? `
-      <h2>Thank you for your order!</h2>
-      <p>Your payment has been verified. We will personally review your brief and create your package with AI assistance and human creative direction.</p>
-      <ul><li><b>Your package:</b> 2 complete song versions in ${format} + PDF lyrics</li>
-      <li><b>Delivery:</b> ${safeDeliveryLabel}</li><li>Paid: ${amount} HUF${o.__wheel ? ' (−'+o.__wheel+'%)' : ''}</li></ul>
-      <p>Both versions and the PDF will arrive by email as attachments or download links within the selected deadline. Choose your favourite or use both under our Terms. For instrumental orders, the PDF contains the title and a personal message.</p>
-      <p>This is your order confirmation; the finished songs and PDF will follow after we create them.</p>
-      <p>Questions? Contact info@enzenem.hu.<br>EnZenem.hu</p>
-    ` : `
-      <h2>Köszönjük a rendelésedet!</h2>
-      <p>A fizetésedet ellenőriztük. A leírásodat személyesen átnézzük, és AI segítségével, emberi alkotói munkával készítjük el a csomagodat.</p>
-      <ul><li><b>A csomagod:</b> 2 teljes dalváltozat ${format} formátumban + PDF-dalszöveg</li>
-      <li><b>Kézbesítés:</b> ${safeDeliveryLabel}</li><li>Fizetve: ${amount} Ft${o.__wheel ? ' (−'+o.__wheel+'%)' : ''}</li></ul>
-      <p>Mindkét változatot és a PDF-et e-mailben, mellékletként vagy letöltési linken kapod meg a választott határidőn belül. Válaszd a kedvencedet, vagy használd mindkettőt az ÁSZF szerint. Instrumentális rendelésnél a PDF a címet és a személyes üzenetet tartalmazza.</p>
-      <p>Ez a rendelés visszaigazolása; a kész dalokat és a PDF-et az elkészítés után küldjük.</p>
-      <p>Kérdésed van? Írj az info@enzenem.hu címre.<br>EnZenem.hu</p>
-    `;
-
-    // --- Admin HTML (változatlan szöveg + most már jó összeg) ---
-    const adminHtml = `
-    <h2>Új SIKERES fizetés – kézi feldolgozás</h2>
-    <p><b>Elkészítendő: 2 dalváltozat a választott formátumban + végleges dalszöveg PDF-ben. Instrumentális kérésnél cím és személyes üzenet PDF-ben.</b></p>
-    <ul>
-      <li><b>E-mail:</b> ${safeEmail}</li>
-      <li><b>Csomag:</b> ${safePackage} (${format})</li>
-      <li><b>Kért cím:</b> ${escapeHtml(o.title || "")}</li>
-      <li><b>Felület nyelve:</b> ${english ? "English" : "magyar"}</li>
-      <li><b>Rendelésazonosító:</b> ${escapeHtml(orderCode)}</li>
-      <li><b>Stílus:</b> ${safeStyles}</li>
-      <li><b>Ének:</b> ${safeVocal}</li>
-      <li><b>Nyelv:</b> ${safeLanguage}</li>
-      <li><b>Kézbesítési idő:</b> ${safeDeliveryLabel}</li>
-      ${o.__wheel ? '<li>Szerencsekerék: −' + o.__wheel + '%</li>' : ''}
-      <li><b>Összeg:</b> ${amount} Ft</li>
-    </ul>
-    <p><b>Brief:</b><br/>${safeBrief}</p>
-  `;
-
-    const jobs = [];
-    let attachments = [];
-
-    // --- Számla generálás (változatlan logikával) ---
-    if (INVOICE_MODE === "test" || INVOICE_MODE === "live") {
-      try {
-        const totalInt = parseInt(amount, 10) || 0;
-        const { buffer, invoiceNo } = await generateInvoicePDF({
-          mode: INVOICE_MODE,
-          total: totalInt,
-          order: o,
-        });
-
-        if (buffer && buffer.length) {
-          attachments.push({
-            filename: `${invoiceNo}.pdf`,
-            content: buffer,
-          });
-          console.log("[INVOICE] Generated invoice", {
-            invoiceNo,
-            totalInt,
-            mode: INVOICE_MODE,
-          });
-        }
-      } catch (err) {
-        console.warn("[INVOICE] Generation failed:", err?.message || err);
-      }
-    }
-
-    // --- Ügyfél email ---
-    if (customer) {
-      jobs.push({
-        to: customer,
-        subject: english ? "EnZenem – Order confirmation (payment successful)" : "EnZenem – Megrendelés visszaigazolás (sikeres fizetés)",
-        html: customerHtml,
-        attachments: attachments.length ? attachments : undefined,
-      });
-    }
-
-    // --- Admin email ---
-    jobs.push({
-      to: adminEmail,
-      subject: "EnZenem – Fizetett rendelés: 2 dal + PDF – kézi elkészítés",
-      replyTo: customer,
-      html: adminHtml,
-      attachments: attachments.length ? attachments : undefined,
-    });
-
+    const jobs=manualOrderEmails({o,orderCode,expectedAmount,adminEmail:ENV.TO_EMAIL || ENV.SMTP_USER,escapeHtml});
     queueEmails(jobs);
     console.log("[MAIL:QUEUED] Customer + Admin email sent after success");
   } catch (e) {
@@ -1056,8 +942,8 @@ res.send(`
   <html lang="${o.ui_language === 'en' ? 'en' : 'hu'}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"></head><body style="background:#0d1b2a;color:white;text-align:center;padding:50px">
     <h2>${o.ui_language === 'en' ? '✅ Payment successful!' : '✅ Fizetés sikeres!'}</h2>
     <p>${o.ui_language === 'en'
-      ? 'We will personally review your order. You will receive two song versions and PDF lyrics by email within your selected delivery time.'
-      : 'A rendelésedet személyesen dolgozzuk fel. Két dalváltozatot és PDF-dalszöveget kapsz e-mailben, a választott kézbesítési időn belül.'}</p>
+      ? 'We will personally review your order. You will receive two song versions and PDF lyrics by email within your selected delivery time. We’ll email your invoice no later than when we deliver your song.'
+      : 'A rendelésedet személyesen dolgozzuk fel. Két dalváltozatot és PDF-dalszöveget kapsz e-mailben, a választott kézbesítési időn belül. A számlát legkésőbb a daloddal együtt küldjük e-mailben.'}</p>
     <a href="/" style="color:#21a353;text-decoration:none">
       ${o.ui_language === 'en' ? 'Back to home' : 'Vissza a főoldalra'}
     </a>

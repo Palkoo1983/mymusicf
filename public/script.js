@@ -871,6 +871,13 @@ document.addEventListener('DOMContentLoaded', () => {
 
   function syncInvoiceFields() {
     const on = !!chk.checked;
+    const person = form.querySelector('[name="invoice_name"]');
+    if(person){
+      person.disabled=on;
+      person.required=!on;
+      person.closest('label').style.display=on?'none':'';
+    }
+    box.querySelectorAll('input').forEach(input=>input.required=on);
     box.style.display = on ? 'block' : 'none';
     box.querySelectorAll('input').forEach(inp => {
       if (on) {
@@ -883,6 +890,8 @@ document.addEventListener('DOMContentLoaded', () => {
   }
 
   chk.addEventListener('change', syncInvoiceFields);
+  form.addEventListener('reset',()=>setTimeout(syncInvoiceFields,0));
+  window.addEventListener('pageshow',syncInvoiceFields);
    // ================== Reviews carousel + FAQ accordion (Intro) ==================
   function initReviewsCarousel(){
     const wraps = document.querySelectorAll('[data-reviews]');

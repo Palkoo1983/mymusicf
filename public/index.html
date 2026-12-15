@@ -812,7 +812,7 @@ function stopVideo(btn) {
         <span class="faq-icon" aria-hidden="true">+</span>
       </button>
       <div class="faq-a" hidden>
-        <p>Igen, a fizetés után automatikusan küldjük a számlát a megadott e‑mail címre.</p>
+        <p>Igen. A sikeres fizetést és a rendelést e-mailben visszaigazoljuk. A számlát legkésőbb a daloddal együtt küldjük e-mailben.</p>
       </div>
     </div>
 <div class="faq-item">
@@ -952,6 +952,10 @@ function stopVideo(btn) {
   Céges számlát kérek
 </label>
 
+<p class="full">A számlát legkésőbb a daloddal együtt küldjük e-mailben.</p>
+<label class="gold-text" id="invoice_person_fields">Számlázási név
+  <input autocomplete="billing name" type="text" name="invoice_name" maxlength="150" required>
+</label>
 <div id="invoice_company_fields" class="full" style="display:none; margin-top:8px;">
   <label class="gold-text">Cégnév
     <input autocomplete="organization" type="text" name="invoice_company_name" placeholder="Cégnév Kft.">
@@ -959,10 +963,10 @@ function stopVideo(btn) {
   <label class="gold-text">Adószám
     <input autocomplete="off" type="text" name="invoice_vat_number" placeholder="12345678-1-42">
   </label>
-  <label class="gold-text">Számlázási cím
-    <input autocomplete="billing street-address" type="text" name="invoice_address" placeholder="Irányítószám, város, utca, házszám">
-  </label>
 </div>
+  <label class="gold-text full">Számlázási cím
+    <input autocomplete="billing street-address" type="text" name="invoice_address" required maxlength="300" placeholder="Irányítószám, város, utca, házszám">
+  </label>
 
 <div class="two-col">
 
@@ -1329,7 +1333,7 @@ function stopVideo(btn) {
 
   <link rel="stylesheet" href="video-clips.css?v=230">
   <script src="video-clips.js?v=20261109" defer></script>
-  <script src="script.js?v=wheel1"></script>
+  <script src="script.js?v=manualinvoice1"></script>
 
 <script src="/assets/novabot/novabot.js?v=20261017-chat-hint"></script>
 
@@ -1462,7 +1466,7 @@ initOrderChipPatch();
 
 
 
-<script src="/enzenem-generate.js?v=wheel1"></script>
+<script src="/enzenem-generate.js?v=manualinvoice1"></script>
   
 <script>
 document.querySelectorAll('.vinyl-tabs .tab').forEach(btn=>{
@@ -1481,7 +1485,7 @@ document.querySelectorAll('.vinyl-tabs .tab').forEach(btn=>{
 <script src="style-picker.js?v=20261019"></script>
 
 
-<script src="i18n.js?v=20261201-stable"></script>
+<script src="i18n.js?v=manualinvoice1"></script>
 
 <dialog id="song-finder" aria-labelledby="finder-title">
   <header><button type="button" class="finder-close">Bezárás ×</button></header>

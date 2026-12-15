@@ -74,7 +74,7 @@ form.addEventListener('submit', async (e) => {
     package: (fd.get('package') || 'basic').toString(),
     delivery_label: (form.querySelector('[name=delivery_label]') || {}).value || '',
     delivery_extra: (form.querySelector('[name=delivery_extra]') || {}).value || '0',
-    // Céges számlázási adatok
+    invoice_name: fd.get('invoice_name') || '',
   invoice_company: !!(form.querySelector('[name=invoice_company]') || {}).checked,
   invoice_company_name: (form.querySelector('[name=invoice_company_name]') || {}).value || '',
   invoice_vat_number: (form.querySelector('[name=invoice_vat_number]') || {}).value || '',
@@ -113,7 +113,7 @@ if (res.expired || (data.wheelToken && data.quotedTotal !== res.total)) {
 
   } catch (err) {
     console.error('VPOS create failed:', err);
-    showFeedback('Hiba történt a fizetés indításakor.', false);
+    showFeedback(/^Add meg a (teljes számlázási|cég adószámát)/.test(err.message) ? err.message : 'Hiba történt a fizetés indításakor.', false);
   } finally {
     if (submitBtn) {
       submitBtn.disabled = false;

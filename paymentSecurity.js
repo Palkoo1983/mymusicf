@@ -19,6 +19,19 @@ function booleanField(value) {
   return value === true || value === 'true' || value === '1' || value === 'on';
 }
 
+export function invoiceBuyer(o) {
+  const instant=o.package==='instant';
+  const company=!instant && booleanField(o.invoice_company);
+  function clean(s,limit,msg){
+    if(typeof s!=='string'||s.trim().length<2||s.length>limit||/[\x00-\x1f@]/.test(s)) throw Error(msg);
+    return s.trim();
+  }
+  const buyerName=clean(instant?o.buyer:company?o.invoice_company_name:o.invoice_name,company?200:150,'Add meg a teljes számlázási nevet.');
+  const buyerAddress=clean(instant?o.address:o.invoice_address,300,'Add meg a teljes számlázási címet.');
+  const buyerVat=company?clean(o.invoice_vat_number,50,'Add meg a cég adószámát.'):'';
+  return {buyerName,buyerAddress,buyerVat};
+}
+
 export function normalizeOrderForPayment(input = {}) {
   const packageName = String(input.package || input.format || '').trim().toLowerCase();
   if (!Object.hasOwn(PACKAGE_PRICES, packageName)) {
