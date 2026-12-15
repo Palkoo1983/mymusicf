@@ -80,7 +80,7 @@ export function suno(env,request=fetch){
     }
   };
 }
-async function streamAudio(source,res,depth=0){
+export async function streamAudio(source,res,depth=0){
   const url=new URL(source);
   if(depth>3||url.protocol!=='https:'||url.port||url.username||url.password)throw Error('audio');
   const {address}=await lookup(url.hostname,{family:4});
@@ -198,6 +198,11 @@ export function registerStudio(app,env=process.env){
     const j=await jobs.check(req.params.id);
     if(!j)return res.sendStatus(404);
     res.json({id:j.id,title:j.song.title,lyrics:j.song.lyrics,start:j.start,state:j.state,fault:Boolean(j.fault),tracks:j.tracks.map(t=>t.duration)});
+  }));
+  app.get('/dalproba/text/:id',wrap(async(req,res)=>{
+    const song=jobs.get(req.params.id)?.song;
+    if(!song?.lyrics)return res.sendStatus(404);
+    res.attachment('EnZenem-dalszoveg.txt').type('text/plain').send('\uFEFF'+song.title+'\n\n'+song.lyrics);
   }));
   app.get('/dalproba/audio/:id/:index',wrap((req,res)=>{
     const {id,index}=req.params;

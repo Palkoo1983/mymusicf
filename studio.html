@@ -65,7 +65,8 @@ summary{cursor:pointer;color:var(--gold)}
 <aside id="result" hidden>
 <div class="track"><span>EnZenem · A dalod</span><span id="clock"></span></div>
 <h1 id="name"></h1><p id="status" role="status"></p><div id="results"></div>
-<details id="details"><summary>Dalszöveg</summary><p id="full"></p></details>
+<a hidden id="wordsFile" style="display:block;text-align:center;padding:12px;border:1px solid var(--line);border-radius:12px;margin-bottom:16px;font-weight:600" download>↓ Dalszöveg letöltése (TXT)</a>
+<details id="details" ><summary>Dalszöveg</summary><p id="full"></p></details>
 <button id="new" type="button">Új dal készítése</button>
 </aside>
 <form id="studio" hidden novalidate>
@@ -286,7 +287,7 @@ function openSong(id){
   const seq=cycle;
   window.history.replaceState(null,'','#'+id);
   $('studio').hidden=true;$('result').hidden=false;
-  $('details').open=false;$('details').hidden=true;
+  $('wordsFile').hidden=true;$('details').open=false;$('details').hidden=true;
   $('name').textContent='Készül a dalod';
   $('status').textContent='Kapcsolódás a stúdióhoz…';
   window.scrollTo(0,0);
@@ -308,6 +309,8 @@ function openSong(id){
       if(seq!==cycle)return;
       start=j.start;errors=0;
       $('name').textContent=j.title;
+      $('wordsFile').hidden=!j.lyrics;
+      $('wordsFile').href='/dalproba/text/'+id;
       $('details').hidden=!j.lyrics;$('full').textContent=j.lyrics;
       j.tracks.forEach((_,n)=>audio(id,n,$('results').children[n],seq));
       if(j.state==='ready')return finish(j.tracks.length===2?'Elkészült a dalod! Mindkét változatot meghallgathatod és külön-külön letöltheted.':'Ezúttal egy változat készült el. Meghallgathatod és letöltheted.',j.tracks.length);

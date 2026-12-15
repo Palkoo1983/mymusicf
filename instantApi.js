@@ -1,0 +1,24 @@
+import {suno} from './studioApi.js';
+export {writeLyrics,musicBody} from './studioApi.js';
+export function provider(env,request=fetch){
+  const api=suno(env,request);
+  return {start:api.start,async status(task){
+    const result=await api.poll(task);
+    if(result.state==='failed')return false;
+    return result.state==='ready'?result.tracks.map(t=>t.url):null;
+  }};
+}
+function field(value,max){
+  if(typeof value!=='string'||!value.trim()||value.length>max) throw Error('field');
+  return value.trim();
+}
+export function normalizeInstant(input){
+  if(!['male','female','instrumental'].includes(input.vocal) ||
+     input.consent!==true || input.approved!==true ||
+     !/^[^\s@<>]+@[^\s@<>]+\.[^\s@<>]+$/.test(input.email)) throw Error('order');
+  return {
+    package:'instant', buyer:field(input.buyer,100), address:field(input.address,180), email:field(input.email,254), title:field(input.title,80),
+    styles:field(input.styles,500),vocal:input.vocal,consent:true,approved:true,
+    lyrics:input.vocal==='instrumental'?'':field(input.lyrics,5000)
+  };
+}

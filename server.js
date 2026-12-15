@@ -1,3 +1,7 @@
+import {registerInstant,checkout} from './instant.js';
+import {normalizeInstant} from './instantApi.js';
+import {delivery} from './instantDelivery.js';
+import {dataRoot} from './orders.js';
 import { registerStudio } from './studioApi.js';
 import { registerClipRoutes } from './clipQuotes.js';
 import { registerNovaChat } from './novaChat.js';
@@ -310,18 +314,19 @@ async function generateInvoicePDF({ mode, total, order }) {
     const isCompany =
       !!(o.invoice_company && o.invoice_company !== 'false' && o.invoice_company !== '0');
 
-    const buyerName = isCompany
+    const buyerName = o.package==='instant' && o.instantId ? o.buyer : isCompany
       ? (o.invoice_company_name || 'Céges vevő')
       : (o.email ? `Magánszemély (${o.email})` : 'Magánszemély');
 
     const buyerVat = isCompany ? (o.invoice_vat_number || '') : '';
-    const buyerAddress = isCompany
+    const buyerAddress = o.package==='instant' && o.instantId ? o.address : isCompany
       ? (o.invoice_address || '')
       : (o.email ? `E-mail: ${o.email}` : '');
 
     const pkg = (o.package || o.format || 'basic').toString().toLowerCase();
     let itemName = '2 dalváltozat + PDF - MP3';
-    if (pkg === 'video') itemName = '2 dalváltozat + PDF - MP4';
+    if (pkg === 'instant') itemName = 'Azonnali dalgenerálás - MP3';
+    else if (pkg === 'video') itemName = '2 dalváltozat + PDF - MP4';
     else if (pkg === 'premium') itemName = '2 dalváltozat + PDF - WAV';
 
     const qty = 1;
@@ -396,6 +401,8 @@ async function generateInvoicePDF({ mode, total, order }) {
     doc.fontSize(8).fillColor('gray')
       .text('Megjegyzés: a számla alanyi adómentes, ÁFA tartalma 0%.', 50, doc.y, { width: 500 });
 
+    if (pkg==='instant' && o.instantId) doc.moveDown().fontSize(10).fillColor('black')
+      .text('Rendelésszám: '+o.instantId+' · Dal: '+o.title,50,doc.y,{width:500});
     if (isTest) {
       doc.moveDown(0.5);
       doc.text('TESZT ÜZEMMÓD – kizárólag belső ellenőrzésre.', 50, doc.y, { width: 500 });
@@ -423,7 +430,9 @@ app.use(cors({
     return callback(null, false);
   }
 }));
-app.use(express.json({ limit: '64kb' }));
+app.use(express.json({ limit: '64kb', verify(req,_res,buf) {
+  if(req.path==='/api/instant/viva')req.vivaCode=buf.toString().match(/"OrderCode"\s*:\s*"?(\d{16})\b/)?.[1];
+} }));
 app.use(express.static('public'));
 app.use(express.urlencoded({ extended: true, limit: '64kb' }));
 registerStudio(app);
@@ -697,6 +706,9 @@ async function verifyVivaPayment({ transactionId, orderCode, expectedAmount }) {
 /* ==========================================================
    VIVA SMART CHECKOUT – FIZETÉS INDÍTÁSA (CREATE)
 ========================================================== */
+const notifyInstant=delivery({root:dataRoot(),issue:generateInvoicePDF,send:sendMailFast,escape:escapeHtml});
+const instant=registerInstant(app,{verify:verifyVivaPayment,notify:notifyInstant,limit:rateLimit,ip:requestIp});
+
 app.post("/api/payment/create", async (req, res) => {
   let reservation;
   try {
@@ -706,7 +718,7 @@ app.post("/api/payment/create", async (req, res) => {
 
     let data;
     try {
-      data = normalizeOrderForPayment(req.body || {});
+      data = req.body?.package==='instant' ? normalizeInstant(req.body) : normalizeOrderForPayment(req.body || {});
     } catch (validationError) {
       return res.status(400).json({ ok: false, message: validationError.message || 'Érvénytelen rendelési adatok.' });
     }
@@ -714,7 +726,9 @@ app.post("/api/payment/create", async (req, res) => {
     const enzRef = makeEnzRef();
 
     // ------ Ár kiszámítása (a saját szabályod szerint) ------
-    reservation = reserve(data);
+    const automatic=data.package==='instant';
+    if(automatic&&!instant.live)return res.sendStatus(404);
+    reservation = automatic ? checkout(data,instant.live) : reserve(data);
     if (!reservation) return res.status(409).json({ code:'DRAW_INVALID', message:'A kedvezmény nem érvényes. Fizetés nem indult.' });
     const { total } = reservation;
 
@@ -765,6 +779,7 @@ app.post("/api/payment/create", async (req, res) => {
       });
     }
 
+
     reservation.commit();
     const securedOrder = {
       ...data,
@@ -774,16 +789,21 @@ app.post("/api/payment/create", async (req, res) => {
     };
 
     // Rendelés adat elmentése (enz_ref + orderCode)
-    storePendingOrder(enzRef, securedOrder);
-    storePendingOrder(orderCode, securedOrder);
+    let ticket;
+    if(automatic)ticket=instant.create(orderCode,data);
+    else {
+      storePendingOrder(enzRef, securedOrder);
+      storePendingOrder(orderCode, securedOrder);
+    }
 
     const payUrl = `https://www.vivapayments.com/web/checkout?ref=${orderCode}`;
 
     console.log("[VIVA PAY URL]", payUrl);
 
+    if(automatic)res.set('Cache-Control','private, no-store');
     res.json({
       ok: true,
-      payUrl,
+      payUrl, ticket,
       total,
     });
   } catch (err) {
@@ -817,6 +837,13 @@ app.get("/api/payment/success", async (req, res) => {
       </body></html>
     `);
   }
+
+  try{
+    if(instant.has?.(orderCode)){
+      if(!await instant.accept(orderCode,transactionId))return res.status(409).send('A fizetés ellenőrzése folyamatban van.');
+      return res.redirect('/azonnali?paid='+orderCode);
+    }
+  }catch{return res.status(503).send('Az ellenőrzés átmenetileg nem elérhető.');}
 
   // === DUPLA FUTÁS ELLENI VÉDELEM (orderCode/transactionId alapján) ===
   const pkey = paymentKey(orderCode || enzRef, transactionId);
@@ -1057,3 +1084,4 @@ res.send(`
 
 /* ================== Start server ========================== */
 app.listen(PORT, () => console.log('Server running on http://localhost:' + PORT));
+
