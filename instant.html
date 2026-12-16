@@ -111,7 +111,7 @@ progress::-moz-progress-bar{background:var(--metal)}
 <p id="lead"></p>
 <div id="options"></div>
 <div id="editor" hidden>
-<div id="chips"></div>
+<small>Az AI a megadott szövegből dolgozik. Csak saját vagy engedéllyel használt tartalmat adj meg. Kerüld a teljes neveket, elérhetőségeket és érzékeny adatokat. <a href="/adatkezeles.html#studio" target="_blank" rel="noopener">Adatkezelés</a></small><div id="chips"></div>
 <label for="title">Dal címe</label><input id="title" maxlength="80" required>
 <div id="story" hidden>
 <label for="brief">Mesélj egy kicsit!</label>
@@ -145,7 +145,10 @@ progress::-moz-progress-bar{background:var(--metal)}
 <label for="buyer">Számlázási név</label><input id="buyer" maxlength="100" autocomplete="name">
 <label for="address">Számlázási cím</label><input id="address" maxlength="180" placeholder="Irányítószám, település, utca, házszám" autocomplete="billing street-address">
 <label for="email">E-mail-cím a dalhoz és a számlához</label><input type="email" id="email" maxlength="254" autocomplete="email">
-<label><input type="checkbox" id="consent"> Elfogadom az <a href="/" target="_blank" rel="noopener">EnZenem feltételeit és az adatkezelési tájékoztatót</a>, és kérem a teljesítés azonnali megkezdését.</label>
+<p>Automatikus AI-dalkészítés emberi ellenőrzés nélkül. Mindkét MP3 és énekes dalnál az egyszerű dalszöveg-PDF a készítés kezdetétől 14 napig tölthető le. A Prémium önkéntes garanciája itt nem jár. Hibás teljesítés esetén a törvényes jogaid megmaradnak.</p>
+<label><input type="checkbox" id="consent"> Elfogadom az <a href="/aszf.html#studio" target="_blank" rel="noopener">ÁSZF-et</a>, és megismertem az <a href="/adatkezeles.html#studio" target="_blank" rel="noopener">adatkezelési tájékoztatót</a>.</label>
+<label><input type="checkbox" id="immediate"> Kifejezetten kérem a digitális tartalom teljesítésének azonnali megkezdését, és tudomásul veszem, hogy a teljesítés megkezdésével elveszítem az elállási jogomat.</label>
+<label><input type="checkbox" id="remember"> A daloldal linkjének megjegyzése ezen a saját eszközön. Közös gépen hagyd üresen.</label>
 </div>
 <small id="payInfo">Ez a fizetés bemutatója. Nincs szükség bankkártyára, és nem vonunk le pénzt.</small>
 <button id="buy" type="submit">Próbafizetés · 3 500 Ft</button>
@@ -154,7 +157,7 @@ progress::-moz-progress-bar{background:var(--metal)}
 </div>
 <div class="foot"><button type="button" id="back" class="secondary">← Vissza</button><small id="tip">Válassz egy kártyát a folytatáshoz.</small></div>
 </form>
-<section id="past" hidden><h2>Korábbi dalaim</h2><p>Ezen a böngészőn indított rendeléseid. Másik készüléken az e-mailben kapott személyes linkkel nyithatod meg őket.</p><div id="orders"></div></section>
+<section id="past" hidden><h2>Korábbi dalaim</h2><p>Ezen a böngészőn indított rendeléseid. Másik készüléken az e-mailben kapott személyes linkkel nyithatod meg őket.</p><div id="orders"></div><button id="forget" class="secondary" type="button">Mentett linkek törlése ezen az eszközön</button></section>
 </main>
 <script type="module">
 import {planSong} from '/songLength.js';
@@ -365,8 +368,8 @@ function render(){
   approvedSong=null;
   $('approved').checked=false;
   $('checkout').hidden=true;
-  $('buyer').required=$('address').required=$('email').required=$('consent').required=false;
-  $('consent').checked=false;
+  $('buyer').required=$('address').required=$('email').required=$('immediate').required=$('consent').required=false;
+  $('immediate').checked=$('consent').checked=false;
   $('approval').textContent=inst?'Jóváhagyom a hangszeres dal beállításait.':'Jóváhagyom a dalszöveget és a beállításokat, a megadott tartalmat jogosult vagyok használni.';
   $('note').textContent='';
   $('step').textContent=(editor?total:step+1)+' / '+total;
@@ -442,7 +445,7 @@ $('studio').onsubmit=async e=>{
     $('editor').hidden=true;
     $('checkout').hidden=false;
     $('billing').hidden=!live;
-    $('buyer').required=$('address').required=$('email').required=$('consent').required=live;
+    $('buyer').required=$('address').required=$('email').required=$('immediate').required=$('consent').required=live;
     $('question').textContent='Rendelés és fizetés';
     $('step').textContent='Fizetés';
     $('lead').textContent='Ellenőrizd a rendelésedet. A Vissza gombbal még módosíthatod a dalt.';
@@ -456,6 +459,7 @@ $('studio').onsubmit=async e=>{
     $('question').focus();window.scrollTo(0,0);
     return;
   }
+  if(live&&$('buy').disabled)return;
   const song=approvedSong;
   if(!live){
     $('studio').hidden=true;
@@ -466,14 +470,14 @@ $('studio').onsubmit=async e=>{
     window.scrollTo(0,0);
     return;
   }
-  $('back').disabled=$('buy').disabled=true;
+  $('restart').disabled=$('back').disabled=$('buy').disabled=true;
   try{
-    const r=await post('/api/payment/create',{...song,package:'instant',buyer:$('buyer').value,address:$('address').value,email:$('email').value,consent:$('consent').checked,approved:$('approved').checked});
+    const r=await post('/api/payment/create',{...song,package:'instant',terms:'2026-12-16',immediate:$('immediate').checked,buyer:$('buyer').value,address:$('address').value,email:$('email').value,consent:$('consent').checked,approved:$('approved').checked});
     if(!r.ticket||r.total!==3500)throw Error('Az adatellenőrzés sikertelen.');
-    try{localStorage.setItem('instant-'+r.ticket.split('.')[0],r.ticket);}catch{}
+    try{($('remember').checked?localStorage:sessionStorage).setItem('instant-'+r.ticket.split('.')[0],r.ticket);}catch{}
     try{sessionStorage.setItem('checkoutId',r.ticket.split('.')[0]);}catch{}
     location.assign(r.payUrl);
-  }catch(e){$('note').textContent='Nem sikerült elindítani a fizetést. Ellenőrizd az adatokat.';$('back').disabled=$('buy').disabled=false;}
+  }catch(e){$('note').textContent='Nem sikerült elindítani a fizetést. Ellenőrizd az adatokat.';$('restart').disabled=$('back').disabled=$('buy').disabled=false;}
 };
 async function status(ticket){
   const box=$('result');box.hidden=false;
@@ -503,7 +507,7 @@ async function status(ticket){
       return link;
     }
     if(r.state==='waiting'){
-      box.textContent='Ellenőrizzük a fizetést…';
+      box.textContent='Ellenőrizzük a fizetést… Ne fizess újra. Ha nem érkezik visszaigazolás, írj az info@enzenem.hu címre. Rendelésszám: '+id;
       timer=setTimeout(()=>status(ticket),6000);return;
     }
     try{
@@ -622,19 +626,19 @@ async function status(ticket){
 }
 async function previousOrders(){
   try{
-    const keys=Object.keys(localStorage).filter(k=>/^instant-\d{16}$/.test(k));
+    const keys=[...new Set([...Object.keys(sessionStorage),...Object.keys(localStorage)])].filter(k=>/^instant-\d{16}$/.test(k));
     const links=[];
     for(const key of keys){
-      const ticket=localStorage.getItem(key);
+      const ticket=sessionStorage.getItem(key)||localStorage.getItem(key);
       if(!/^\d{16}\.[a-f0-9]{64}$/.test(ticket||''))continue;
       const [id,token]=ticket.split('.');
       if(key!=='instant-'+id)continue;
       try{
         const res=await fetch('/api/instant/'+id+'/summary',{headers:{Authorization:'Bearer '+token}});
-        if(res.status===404){localStorage.removeItem(key);continue;}
+        if(res.status===404){sessionStorage.removeItem(key);localStorage.removeItem(key);continue;}
         if(!res.ok)continue;
         const row=await res.json();
-        if(row.expired){localStorage.removeItem(key);continue;}
+        if(row.expired){sessionStorage.removeItem(key);localStorage.removeItem(key);continue;}
         if(row.paidAt)links.push({...row,id});
       }catch{}
     }
@@ -646,22 +650,33 @@ async function previousOrders(){
     }
   }catch{}
 }
+window.addEventListener('hashchange',()=>location.reload());
+$('forget').onclick=()=>{
+  for(const storage of [localStorage,sessionStorage])for(const key of Object.keys(storage))if(/^instant-\d{16}$/.test(key))storage.removeItem(key);
+  location.reload();
+};
 async function init(){
   const cfg=location.protocol==='file:'?{preview:true}:await (await fetch('/api/instant/config')).json();
   live=cfg.live===true;
   if(!live&&!cfg.preview)throw Error();
   if(live){
     $('badge').textContent='MP3 · 3 500 Ft';
-    void previousOrders();
+    if(!location.hash&&!location.search.includes('paid='))void previousOrders();
     const id=new URLSearchParams(location.search).get('paid');
     if(location.hash||id){
       let ticket=location.hash.slice(1);
-      try{ticket=ticket||localStorage.getItem('instant-'+id);}catch{}
+      try{ticket=ticket||sessionStorage.getItem('instant-'+id)||localStorage.getItem('instant-'+id);
+        if(location.hash&&/^\d{16}\.[a-f0-9]{64}$/.test(ticket)&&!id){
+          const key=ticket.split('.')[0];
+          sessionStorage.setItem('instant-'+key,ticket);
+          history.replaceState(null,'','/azonnali?paid='+key);
+        }}catch{}
+      if(id&&(!/^\d{16}$/.test(id)||!ticket?.startsWith(id+'.')))ticket='';
       return status(ticket);
     }
     await syncBudget();
     $('payInfo').textContent='Fizetés után e-mailben visszaigazoljuk a rendelésedet, és elküldjük a daloldalad személyes linkjét. A számlát külön e-mailben küldjük.';
-    $('buy').textContent='Fizetés és dalgenerálás · 3 500 Ft';
+    $('buy').textContent='Megrendelem és fizetek · 3 500 Ft';
   }else{
     $('write').textContent='Mintaszöveg betöltése';
     $('hint').textContent='A bemutatóban egy teljes, előre megírt dalt tölthetsz be. A történetedből itt még nem készül új szöveg.';

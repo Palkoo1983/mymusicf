@@ -344,3 +344,52 @@ test('silver studio pages keep lyrics and remove invoice controls',()=>{
   new Function(page.split('<script>')[1].split('</script>')[0]);
  }
 });
+
+test('live recovery: two simultaneous customers, duplicate payment and no cross-access',async t=>{
+ const root=fs.mkdtempSync(path.join(os.tmpdir(),'enz-live-'));
+ t.after(()=>fs.rmSync(root,{recursive:true,force:true}));
+ const routes={},app={get:(p,f)=>routes[p]=f,post:(p,f)=>routes['POST '+p]=f};
+ const env={ORDER_DATA_DIR:root,INSTANT_MODE:'live-recovery',OPENAI_API_KEY:'fake',SUNO_API_KEY:'fake',
+   VIVA_API_URL:'mock',VIVA_TOKEN_URL:'mock',VIVA_SOURCE_CODE:'mock',VIVA_CLIENT_ID:'mock',VIVA_CLIENT_SECRET:'mock'};
+ const other='9876543210987655',tx2='b'+tx.slice(1),starts=[],emails=[];
+ let release;const hold=new Promise(r=>release=r);
+ const apiOverride={async start(s){starts.push(s.title);if(s.title===song.title)await hold;return s.title;},async status(key){return [key+'1',key+'2'];}};
+ const svc=registerInstant(app,{env,apiOverride,limit:()=>true,verify:async a=>validateVivaTransaction({orderCode:a.transactionId===tx?id:other,statusId:'F',amount:3500,currencyCode:348},a),
+   notify:async(row,kind)=>emails.push([row.id,row.song.email,kind])});
+ assert.equal(routes['/api/instant/viva'],undefined);
+ const a=svc.create(id,song).split('.')[1],b=svc.create(other,{...song,email:'b@example.org',title:'Kék',lyrics:'Másik'}).split('.')[1];
+ assert.notEqual(a,b);assert.equal(await svc.accept(other,tx),false);
+ await Promise.all([svc.accept(id,tx),svc.accept(id,tx),svc.accept(other,tx2)]);
+ await new Promise(r=>setImmediate(r));
+ const db=records(root);
+ assert.equal(db.read(other).state,'ready');assert.equal(db.read(id).state,'submitting');
+ release();await new Promise(r=>setImmediate(r));
+ assert.deepEqual(db.read(id).files,['Fény1','Fény2']);assert.deepEqual(db.read(other).files,['Kék1','Kék2']);
+ assert.equal(starts.length,2);
+ for(const [code,email] of emails)assert.equal(email,code===id?song.email:'b@example.org');
+ let result;
+ const res={set(){return this;},sendStatus(n){result=n;},json(data){result=data;}};
+ for(const [code,right,wrong] of [[id,a,b],[other,b,a]]){
+   const req={params:{id:code},get:()=> 'Bearer '+wrong};
+   for(const file of [undefined,'summary','0','1','lyrics']){
+     req.params.file=file;result=null;await routes['/api/instant/:id/:file?'](req,res);assert.equal(result,404);
+   }
+   for(const action of ['retry','check']){
+     result=null;await routes['POST /api/instant/:id/'+action](req,res);assert.equal(result,404);
+   }
+   req.params.file=undefined;req.get=()=> 'Bearer '+right;
+   await routes['/api/instant/:id/:file?'](req,res);assert.equal(result.lyrics,code===id?song.lyrics:'Másik');
+ }
+});
+test('a late bank return during a pending payment alert cannot be overwritten',async t=>{
+ const x=setup(t);let now=1900000;let jobs;const kinds=[];
+ jobs=engine(x.db,x.api,ok,async(row,k)=>{kinds.push(k);if(k==='pending')await jobs.paid(id,tx);},()=>now);
+ await jobs.tick(id);assert.equal(x.db.read(id).state,'paid');
+ await jobs.tick(id);assert.equal(x.db.read(id).state,'ready');assert.equal(x.starts(),1);
+ assert.deepEqual(kinds,['pending','confirmed','owner','ready']);
+});
+test('checkout confirmation outage defers generation and retries once recovered',async t=>{
+ const x=setup(t);let now=1;const jobs=engine(x.db,x.api,ok,async(row,k)=>{if(k==='confirmed'&&now===1)throw Error();},()=>now);
+ await jobs.paid(id,tx);await jobs.tick(id);assert.equal(x.starts(),0);
+ now+=301000;await jobs.tick(id);assert.equal(x.starts(),1);assert.equal(x.db.read(id).state,'ready');
+});

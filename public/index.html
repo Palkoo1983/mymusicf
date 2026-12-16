@@ -482,6 +482,32 @@ html body.gold-theme .topbar .brand #record-wheel img {
 .musical-premiere [lang="en"], html:lang(en) .musical-premiere [lang="hu"] { display:none; }
 html:lang(en) .musical-premiere [lang="en"] { display:inline; }
 </style>
+<style>
+html:not([lang=en]) .ze,html[lang=en] .zh{display:none!important}
+#studioDisc{display:grid;place-items:center;flex:none;width:156px;aspect-ratio:1;border-radius:50%;border:2px solid #e6edf9;text-decoration:none;background:repeating-radial-gradient(circle,#fff2 0 1px,#020d224d 1px 3px),conic-gradient(from 28deg,#45536a,#f9fdff,#7a899d,#253246,#c8d7e8,#fff,#45536a);box-shadow:0 6px 24px #02071299,0 0 18px #bdd7ff40;transition:transform .2s}
+#studioDisc>div{box-sizing:border-box;display:grid;align-content:center;gap:4px;text-align:center;width:81%;aspect-ratio:1;border-radius:50%;background:linear-gradient(140deg,#f9fcff,#a6bad1 59%,#edf5ff);box-shadow:0 0 0 3px #16223a,0 0 0 4px #fff9;font:700 16px/1.08 system-ui;color:#12213a!important;text-shadow:none}
+#studioDisc small{font:600 11px/1.15 system-ui;color:inherit!important}
+#studioDisc:hover,#songCompare .choices a:hover{transform:translateY(-3px)}
+html body.gold-theme .vinyl-tabs:has(#studioDisc){align-items:center!important}
+html body.gold-theme .vinyl-tabs #studioDisc+button.tab{width:146px!important;height:146px!important}
+@media(max-width:740px){
+html body.gold-theme .vinyl-tabs:has(#studioDisc){grid-template-columns:repeat(6,minmax(0,1fr))!important}
+html body.gold-theme .vinyl-tabs:has(#studioDisc)>*{grid-column:span 2}
+html body.gold-theme .vinyl-tabs #studioDisc,html body.gold-theme .vinyl-tabs #studioDisc+button.tab{grid-column:span 3;width:min(100%,150px)!important;height:auto!important;justify-self:center}
+#studioDisc>div{font-size:clamp(13px,4vw,16px)}#studioDisc small{font-size:10px}
+}
+#songCompare{max-width:870px;margin:20px auto;color:#edf3ff;text-align:left;overflow-wrap:anywhere}
+#songCompare .choices{display:grid;grid-template-columns:1fr 1fr;gap:clamp(6px,2vw,20px)}
+#songCompare .choices a{display:flex;flex-direction:column;align-items:flex-start;gap:10px;border:1px solid #aebed5;border-radius:18px;padding:clamp(10px,2vw,26px);background:linear-gradient(125deg,#43566e,#172434 70%);text-decoration:none;font:500 clamp(13px,2vw,16px)/1.45 system-ui;color:#edf6ff!important;transition:transform .2s}
+#songCompare .choices a+a{color:#ffe1a0!important;border-color:#deb86c;background:linear-gradient(125deg,#694a22,#251c18 70%)}
+#songCompare .choices strong,#songCompare .choices b{font-size:clamp(17px,3vw,26px);line-height:1.15}
+#songCompare .choices b{margin-top:auto}#songCompare em{font-style:normal;text-decoration:underline;text-underline-offset:4px}#songCompare small{letter-spacing:.1em}
+#songCompare table{table-layout:fixed;width:100%;margin:16px 0;border-spacing:0;background:#101b2a;border-radius:14px;overflow:hidden;font:500 clamp(12px,2.5vw,16px)/1.35 system-ui}
+#songCompare :is(th,td){border-bottom:1px solid #ffffff20;padding:12px clamp(4px,1vw,12px);text-align:center;hyphens:auto}
+#songCompare th:first-child{text-align:left;width:38%}#songCompare tr>:nth-child(2){color:#e2edff;background:#b9daff0c}#songCompare tr>:last-child{color:#ffdc91;background:#ffca500c}
+#songCompare td strong{font-size:19px}#songCompare .reader{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
+#songCompare p{color:#d8dfeb;font-size:14px}#songCompare a{color:inherit}#songCompare h3{margin:28px auto;text-align:center;color:#ffdd99}
+</style>
 </head>
 <body class="gold-theme">
   <!-- VIDEO PANEL (méret fix, pozíció JS számolja) -->
@@ -580,7 +606,7 @@ function stopVideo(btn) {
     <div class="record-actions">
       <button id="record-wheel" type="button" aria-haspopup="dialog" aria-controls="song-finder">
         <img src="/assets/enzenem_logo.svg" alt="" width="112" height="112" decoding="async" fetchpriority="high">
-        <span id="record-offer">Pörgess 5–20%-ért!</span>
+        <span id="record-offer"><span class="zh">Prémium · Pörgess 5–20%-ért!</span><span class="ze">Premium · Spin for 5–20% off!</span></span>
       </button>
       <button id="record-finder" type="button" aria-haspopup="dialog" aria-controls="song-finder">Dalajánló</button>
     </div>
@@ -598,10 +624,11 @@ function stopVideo(btn) {
   </div>
 
     <nav class="vinyl-tabs">
+      <a href="/azonnali" id="studioDisc"><div>EnZenem<br>Stúdió<small><span class="zh">Alkosd meg<br>a saját dalod</span><span class="ze">Create your<br>song in HU</span></small></div></a>
+      <button class="tab" data-target="order"><span class="gold-text"><span class="zh">Prémium<br>Megrendelés</span><span class="ze">Premium<br>Order</span></span></button>
       <button class="tab" data-target="intro"><span class="gold-text">Bemutatkozás</span></button>
       <button class="tab" data-target="pricing"><span class="gold-text">Árak / Csomagok</span></button>
       <button class="tab" data-target="howto"><span class="gold-text">Hogyan működik</span></button>
-      <button class="tab" data-target="order"><span class="gold-text">Megrendelés</span></button>
       <button class="tab" data-target="videoclips"><span class="gold-text">Videoklipek</span><small class="clip-new">ÚJ</small></button>
       <button class="tab" data-target="refs"><span class="gold-text">Referenciák</span></button>
       <button class="tab" data-target="contact"><span class="gold-text">Kapcsolat</span></button>
@@ -654,7 +681,7 @@ function stopVideo(btn) {
    <section class="panel active" id="intro">
   <h2 class="gold-text">Bemutatkozás</h2>
 
-  <div class="human-note"><h3>A te történeted, emberi odafigyeléssel</h3><p>A történetedet, a dalszöveget, a saját alkotói elképzeléseink és a te kéréseid alapján készítjük. A zenei instrukciókat mi állítjuk össze és szerkesztjük, a legjobb zenei A.I. rendszerek segítségével, az elkészült változatokat meghallgatjuk és kiválasztjuk. A rendelésed nem indít automatikus dalgyártást.</p></div>
+  <div class="human-note"><h3>A te történeted, emberi odafigyeléssel</h3><p>A történetedet, a dalszöveget, a saját alkotói elképzeléseink és a te kéréseid alapján készítjük. A zenei instrukciókat mi állítjuk össze és szerkesztjük, a legjobb zenei A.I. rendszerek segítségével, az elkészült változatokat meghallgatjuk és kiválasztjuk. A Stúdióban te irányítod a folyamatot, a dalod automatikusan készül.</p></div>
      <section class="for-who gold-text">
   <h2>Ez NEKED való, ha…</h2>
   <ul>
@@ -675,7 +702,7 @@ function stopVideo(btn) {
   <ul class="badges">
     <li class="gold-text">Kézbesítés: <strong>48 óra</strong> (alap), akár <strong>24 órán</strong> vagy <strong>6 órán</strong> belül is! A 6 órás kézbesítési idő, csak reggel <strong>8:00 és este 20:00</strong> óra között leadott megrendelések esetén lehetséges!</li>
     <li class="gold-text">Biztonságos fizetés: Visa / MasterCard – hivatalos VIVA WALLET <strong class="gold-text">VPOS</strong> terminál.</li>
-    <li class="gold-text">Garantált, egyedi zeneszám és kézbesítési idő vagy <strong class="gold-text">100% pénzvisszatérítés!</strong></li>
+    <li class="gold-text">Prémium: garantált, egyedi zeneszám és kézbesítési idő vagy <strong class="gold-text">100% pénzvisszatérítés!</strong></li>
     <li class="gold-text">A két elkészült dalváltozatot és a PDF-dalszöveget <strong class="gold-text">email-ben</strong> kapod meg, amit a megrendelés fülön megadott email címre küldünk el!</li>
     <li class="gold-text">Bejegyzett magyar vállalkozás!</li>
     <li class="gold-text"><strong class="gold-text">SSL tanúsítványos weboldal.</strong></li>
@@ -821,7 +848,7 @@ function stopVideo(btn) {
     <span class="faq-icon" aria-hidden="true">+</span>
   </button>
   <div class="faq-a" hidden>
-    <p>A történetedet személyesen átnézzük. A dalszöveget AI segítségével, saját alkotói elképzeléseink és a te kéréseid alapján alakítjuk és szerkesztjük. A zenei instrukciókat mi állítjuk össze, az elkészült változatokat meghallgatjuk és kiválasztjuk. A rendelésed nem indít automatikus dalgyártást.</p>
+    <p>A Prémium csomagnál személyesen átnézzük a történetedet. A dalszöveget AI segítségével, saját alkotói elképzeléseink és a te kéréseid alapján alakítjuk és szerkesztjük. A zenei instrukciókat mi állítjuk össze, az elkészült változatokat meghallgatjuk és kiválasztjuk. A Stúdióban te irányítod a folyamatot, a dalod automatikusan készül.</p>
   </div>
 </div>
 
@@ -837,7 +864,15 @@ function stopVideo(btn) {
   </div>
 </section>
     <section class="panel" id="pricing">
-      <h2 class="gold-text">Árak &amp; Csomagok</h2>
+      <h2 class="gold-text">Árak &amp; Csomagok</h2><div id="songCompare">
+<div class="choices">
+<a href="/azonnali"><small><span class="zh">TE ALKOTSZ</span><span class="ze">CREATE IT YOURSELF</span></small><strong>EnZenem Stúdió</strong><span class="zh">Alkosd meg a saját dalod AI segítségével.</span><span class="ze">Create your own song with AI in Hungarian.</span><b>3 500 Ft</b><em><span class="zh">Belépek a Stúdióba</span><span class="ze">Open Studio</span> →</em></a>
+<a href="#order" data-jump="order"><small><span class="zh">RÁNK BÍZOD</span><span class="ze">LEAVE IT TO US</span></small><strong><span class="zh">Prémium</span><span class="ze">Premium</span></strong><span class="zh">Egyedi dalkészítés, személyes odafigyeléssel.</span><span class="ze">A bespoke song with a personal touch.</span><b><span class="zh">7 500 Ft-tól</span><span class="ze">From 7 500 Ft</span></b><em><span class="zh">Megrendelem</span><span class="ze">Order now</span> →</em></a>
+</div>
+<table><thead><tr><th><span class="zh">Mit kapsz?</span><span class="ze">Included</span></th><th>Stúdió</th><th><span class="zh">Prémium</span><span class="ze">Premium</span></th></tr></thead><tbody><tr><th scope="row"><span class="zh">Két dalváltozat</span><span class="ze">Two versions</span></th><td><strong aria-hidden="true">✓</strong><span class="reader"><span class="zh">Igen</span><span class="ze">Yes</span></span></td><td><strong aria-hidden="true">✓</strong><span class="reader"><span class="zh">Igen</span><span class="ze">Yes</span></span></td></tr><tr><th scope="row"><span class="zh">Dalszöveg</span><span class="ze">Lyrics</span></th><td><span class="zh">Saját vagy AI</span><span class="ze">Your own or AI</span></td><td><span class="zh">Gyakorlott dalszövegíró</span><span class="ze">Experienced lyricist</span></td></tr><tr><th scope="row"><span class="zh">Zene</span><span class="ze">Music</span></th><td>AI</td><td><span class="zh">Alkotói csapat + AI</span><span class="ze">Creative team + AI</span></td></tr><tr><th scope="row"><span class="zh">Emberi ellenőrzés</span><span class="ze">Human review</span></th><td><strong aria-hidden="true">×</strong><span class="reader"><span class="zh">Nem</span><span class="ze">No</span></span></td><td><strong aria-hidden="true">✓</strong><span class="reader"><span class="zh">Igen</span><span class="ze">Yes</span></span></td></tr><tr><th scope="row">MP3</th><td><strong aria-hidden="true">✓</strong><span class="reader"><span class="zh">Igen</span><span class="ze">Yes</span></span></td><td><strong aria-hidden="true">✓</strong><span class="reader"><span class="zh">Igen</span><span class="ze">Yes</span></span></td></tr><tr><th scope="row"><span class="zh">Feliratos MP4</span><span class="ze">Lyric video · MP4</span></th><td><strong aria-hidden="true">×</strong><span class="reader"><span class="zh">Nem</span><span class="ze">No</span></span></td><td><strong aria-hidden="true">✓</strong><span class="reader"><span class="zh">Igen</span><span class="ze">Yes</span></span></td></tr><tr><th scope="row"><span class="zh">Stúdióminőségű WAV</span><span class="ze">Studio WAV</span></th><td><strong aria-hidden="true">×</strong><span class="reader"><span class="zh">Nem</span><span class="ze">No</span></span></td><td><strong aria-hidden="true">✓</strong><span class="reader"><span class="zh">Igen</span><span class="ze">Yes</span></span></td></tr><tr><th scope="row"><span class="zh">Dalszöveg PDF</span><span class="ze">Lyrics PDF</span></th><td><span class="zh">Egyszerű</span><span class="ze">Simple</span></td><td><span class="zh">Képeslap stílusú</span><span class="ze">Gift design</span></td></tr><tr><th scope="row"><span class="zh">Elkészítés</span><span class="ze">Delivery</span></th><td><span class="zh">Automatikus</span><span class="ze">Automatic</span></td><td><span class="zh">6 / 24 / 48 óra</span><span class="ze">6 / 24 / 48 h</span></td></tr><tr><th scope="row"><span class="zh">100% pénzvisszafizetési garancia¹</span><span class="ze">100% money-back guarantee¹</span></th><td><strong aria-hidden="true">×</strong><span class="reader"><span class="zh">Nem</span><span class="ze">No</span></span></td><td><strong aria-hidden="true">✓</strong><span class="reader"><span class="zh">Igen</span><span class="ze">Yes</span></span></td></tr></tbody></table>
+<p><span class="zh">A Prémium csomagban egy formátumot választhatsz. A 24 és 6 órás kézbesítés feláras. A Stúdióban mindkét MP3-at letöltheted 14 napig. Dalszöveg énekes dalhoz jár. A karácsonyi akció és a szerencsekerék csak a Prémium dalokra érvényes.</span><span class="ze">Choose one Premium format. 24 h and 6 h delivery cost extra. Download both Studio MP3s for 14 days. Lyrics are for vocal songs. Christmas and wheel discounts apply only to Premium songs.</span></p>
+<p><span class="zh">¹ Ha a Prémium dal nem a megrendelésed szerint készül el vagy lekéssük a vállalt határidőt, a teljes díjat visszatérítjük. Törvényes jogaid mindkét szolgáltatásnál megmaradnak.</span><span class="ze">¹ Full Premium refund for a song that differs from the agreed order or misses the agreed deadline. Your statutory rights apply to both services.</span> <a href="/aszf.html#studio"><span class="zh">Részletek</span><span class="ze">Terms</span></a></p>
+<h3><span class="zh">Prémium · Válassz formátumot</span><span class="ze">Premium · Choose a format</span></h3></div>
       <div class="promo-banner"><span class="gold-text">Karácsonyi akció – 50% kedvezmény</span></div>
       <p class="gold-text">Az 50%-os csomagkedvezmény visszavonásig érvényes. A gyorsított kézbesítés felára külön fizetendő.</p>
       <div class="cards">
@@ -1257,7 +1292,7 @@ function stopVideo(btn) {
     Hogyan készül a személyre szabott dal?
   </h2>
 
-  <p class="gold-text">A történetedet személyesen átnézzük. A dalszöveget AI segítségével, saját alkotói elképzeléseink és a te kéréseid alapján alakítjuk és szerkesztjük. A zenei instrukciókat mi állítjuk össze, az elkészült változatokat meghallgatjuk és kiválasztjuk. A rendelésed nem indít automatikus dalgyártást.</p>
+  <p class="gold-text">A Prémium csomagnál személyesen átnézzük a történetedet. A dalszöveget AI segítségével, saját alkotói elképzeléseink és a te kéréseid alapján alakítjuk és szerkesztjük. A zenei instrukciókat mi állítjuk össze, az elkészült változatokat meghallgatjuk és kiválasztjuk. A Stúdióban te irányítod a folyamatot, a dalod automatikusan készül.</p>
 </section>
 <section class="seo-block" style="max-width:900px;margin:40px auto;padding:0 10px 60px;">
   <h2 class="gold-text" style="text-align:center;margin-bottom:10px;">
@@ -1485,7 +1520,7 @@ document.querySelectorAll('.vinyl-tabs .tab').forEach(btn=>{
 <script src="style-picker.js?v=20261019"></script>
 
 
-<script src="i18n.js?v=manualinvoice1"></script>
+<script src="i18n.js?v=studio1"></script>
 
 <dialog id="song-finder" aria-labelledby="finder-title">
   <header><button type="button" class="finder-close">Bezárás ×</button></header>

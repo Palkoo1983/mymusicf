@@ -320,6 +320,7 @@ async function sendViaResend({ to, subject, html, replyTo, attachments }) {
   }
 
   const res = await fetch('https://api.resend.com/emails', {
+    signal:AbortSignal.timeout(20000),
     method: 'POST',
     headers: {
       'Authorization': `Bearer ${ENV.RESEND_API_KEY}`,
@@ -461,7 +462,7 @@ async function vivaGetToken() {
   const secret = process.env.VIVA_CLIENT_SECRET;
 
   const res = await fetch(process.env.VIVA_TOKEN_URL, {
-    method: "POST",
+    method: "POST",signal:AbortSignal.timeout(15000),
     headers: { "Content-Type": "application/x-www-form-urlencoded" },
     body: new URLSearchParams({
       grant_type: "client_credentials",
@@ -479,7 +480,7 @@ async function retrieveVivaTransaction(transactionId) {
   const accessToken = tokenData.access_token;
   const response = await fetch(
     process.env.VIVA_API_URL + '/checkout/v2/transactions/' + encodeURIComponent(transactionId),
-    { headers: { Authorization: `Bearer ${accessToken}` } }
+    { signal:AbortSignal.timeout(15000), headers: { Authorization: `Bearer ${accessToken}` } }
   );
   const transaction = await responseJsonPreservingOrderCode(response);
   if (!response.ok) {
@@ -498,6 +499,22 @@ async function verifyVivaPayment({ transactionId, orderCode, expectedAmount }) {
 ========================================================== */
 const notifyInstant=delivery({send:sendMailFast,escape:escapeHtml});
 const instant=registerInstant(app,{verify:verifyVivaPayment,notify:notifyInstant,limit:rateLimit,ip:requestIp});
+// Mounted after registerStudio: same owner cookie, JSON and Origin checks.
+if(instant.live){
+  app.get('/dalproba/ellenorzes',(req,res)=>res.type('html').send(`<!doctype html><html lang="hu"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Stúdió · Banki ellenőrzés</title><style>body{background:#122031;color:white;font:18px/1.6 system-ui;max-width:38rem;margin:10vh auto;padding:1rem}input,button{box-sizing:border-box;width:100%;padding:12px;margin:8px 0;font:inherit}</style>
+  <h1>Stúdió · Banki ellenőrzés</h1><p>Csak a Vivában sikeresként megjelölt fizetés azonosítóját add meg. Egyezés esetén elindul a hiányzó rendelés.</p>
+  <form><label>Viva rendeléskód<input id="code" required pattern="[0-9]{16}"></label><label>Tranzakcióazonosító<input id="tx" required maxlength="36"></label><button>Ellenőrzés a Vivánál</button></form><p role="status"></p>
+  <script>const code=document.querySelector('#code'),out=document.querySelector('p[role]');code.value=new URLSearchParams(location.search).get('id')||'';
+  document.querySelector('form').onsubmit=async e=>{e.preventDefault();out.textContent='Ellenőrzés…';try{const r=await fetch(location.pathname,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({id:code.value.trim(),tx:document.querySelector('#tx').value.trim()})});out.textContent=r.ok?'Igazolt fizetés. A rendelést a rendszer kezeli.':'Nem igazolt fizetés vagy lejárt belépés. Ellenőrizd az adatokat.'}catch{out.textContent='Kapcsolati hiba, ismételd meg az ellenőrzést.'}}</script></html>`));
+  app.post('/dalproba/ellenorzes',async(req,res)=>{
+    try{
+      const {id,tx}=req.body;
+      if(typeof id!=='string'||typeof tx!=='string'||!rateLimit('owner-verify',60000,12))return res.sendStatus(400);
+      res.sendStatus(await instant.accept(id,tx)?200:409);
+    }catch{res.sendStatus(503);}
+  });
+}
 
 app.post("/api/payment/create", async (req, res) => {
   let reservation;
@@ -509,6 +526,10 @@ app.post("/api/payment/create", async (req, res) => {
     let data;
     try {
       data = req.body?.package==='instant' ? normalizeInstant(req.body) : normalizeOrderForPayment(req.body || {});
+      if(data.package==='instant'){
+        if(req.body.immediate!==true||req.body.terms!=='2026-12-16')return res.sendStatus(400);
+        data.terms={version:req.body.terms,immediate:true,acknowledged:true,acceptedAt:Date.now()};
+      }
       invoiceBuyer(data);
     } catch (validationError) {
       return res.status(400).json({ ok: false, message: validationError.message || 'Érvénytelen rendelési adatok.' });
@@ -534,6 +555,7 @@ app.post("/api/payment/create", async (req, res) => {
     const orderRes = await fetch(
       process.env.VIVA_API_URL + "/checkout/v2/orders",
       {
+        signal:AbortSignal.timeout(20000),
         method: "POST",
         headers: {
           Authorization: `Bearer ${accessToken}`,
@@ -544,7 +566,8 @@ app.post("/api/payment/create", async (req, res) => {
           customerTrns: "EnZenem.hu rendelés",
           customer: { email: data.email },
           sourceCode: process.env.VIVA_SOURCE_CODE,
-          tags: ["enzenem"],
+          ...(automatic?{paymentTimeout:3600,merchantTrns:'EnZenem Studio '+enzRef}:{}),
+          tags: automatic?["enzenem","studio"]:["enzenem"],
           // A redirect URL-eket a payment source-ban is beállítottad,
           // itt opcionálisak – de ugyanazokra mutatnak:
           successUrl:
@@ -631,7 +654,11 @@ app.get("/api/payment/success", async (req, res) => {
 
   try{
     if(instant.has?.(orderCode)){
-      if(!await instant.accept(orderCode,transactionId))return res.status(409).send('A fizetés ellenőrzése folyamatban van.');
+      try{
+        if(!await instant.accept(orderCode,transactionId))throw Error();
+      }catch{
+        return res.status(503).type('html').send('<meta charset="utf-8"><h2>A fizetés ellenőrzése még nem sikerült.</h2><p>Ne fizess újra. Frissítsd ezt az oldalt egy perc múlva. Ha nem kapsz visszaigazolást, írj az info@enzenem.hu címre. Rendelésszám: '+orderCode+'</p>');
+      }
       return res.redirect('/azonnali?paid='+orderCode);
     }
   }catch{return res.status(503).send('Az ellenőrzés átmenetileg nem elérhető.');}
@@ -755,7 +782,8 @@ res.send(`
    SIKERTELEN FIZETÉS – REDIRECT HANDLER
 ========================================================== */
 app.get("/api/payment/fail", (req, res) => {
-  console.log("[VIVA FAIL REDIRECT]", req.query);
+  const code=String(req.query.s||req.query.orderCode||'');
+  if(instant.has?.(code))return res.type('html').send('<meta charset="utf-8"><h2>A fizetés nem fejeződött be.</h2><p>Terhelés esetén ne fizess újra. Írj az info@enzenem.hu címre a rendeléskóddal: '+code+'</p><a href="/azonnali">Vissza a Stúdióba</a>');
 
 res.send(`
   <html><body style="background:#0d1b2a;color:white;text-align:center;padding:50px">

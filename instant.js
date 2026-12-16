@@ -71,7 +71,14 @@ export function engine(db,api,verify,notify,now=Date.now){
       const row=db.read(id);
       if(!row)return;
       if(row.state==='waiting'){
-        if(now()-row.created>7*day)db.remove(id);
+        if(now()-row.created>7*day){db.remove(id);return;}
+        if(now()-row.created>=1800000&&!row.alerted&&!(row.nextAlert>now())){
+          // The bank return may arrive while the merchant is being notified.
+          let alerted=false;
+          try{await notify(row,'pending');alerted=true;}catch{}
+          const latest=db.read(id);
+          if(latest?.state==='waiting')db.put({...latest,alerted,nextAlert:now()+900000});
+        }
         return;
       }
       if(row.next>now())return;
@@ -87,6 +94,7 @@ export function engine(db,api,verify,notify,now=Date.now){
         const failed=()=>save({state:'retryable',retryKey:randomBytes(18).toString('hex')});
         // A timeout without a task ID is ambiguous and needs reconciliation.
         if(row.state==='submitting')save({state:'review'});
+        if(row.state==='paid'&&!row.confirmed){await deliver('attention','attentionSent');return;}
         if(row.state==='paid'){
           save({state:'submitting',started:now()});
           try{
@@ -146,13 +154,13 @@ export function engine(db,api,verify,notify,now=Date.now){
 }
 
 export function registerInstant(app,{verify,notify,limit,ip,env=process.env,apiOverride}){
-  const live=env.INSTANT_MODE==='live';
+  const live=env.INSTANT_MODE==='live'||env.INSTANT_MODE==='live-recovery';
   const preview=env.INSTANT_MODE==='preview';
   app.get('/api/instant/config',(_,res)=>res.set('Cache-Control','no-store').json({live,preview,price}));
   if(!live&&!preview)return {};
-  app.get('/azonnali',(_,res)=>res.set({'X-Robots-Tag':'noindex','Referrer-Policy':'no-referrer'}).sendFile('instant.html',{root:process.cwd()}));
+  app.get('/azonnali',(_,res)=>res.set({'Cache-Control':'private, no-store','X-Frame-Options':'DENY','Content-Security-Policy':"default-src 'self'; style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline'; media-src 'self' blob:; frame-ancestors 'none'; base-uri 'none'",'X-Robots-Tag':'noindex','Referrer-Policy':'no-referrer'}).sendFile('instant.html',{root:process.cwd()}));
   if(!live)return {};
-  if(!env.INSTANT_VIVA_KEY||!env.OPENAI_API_KEY||!env.SUNO_API_KEY)
+  if((!env.INSTANT_VIVA_KEY&&!(env.INSTANT_MODE==='live-recovery'&&['VIVA_API_URL','VIVA_TOKEN_URL','VIVA_CLIENT_ID','VIVA_CLIENT_SECRET','VIVA_SOURCE_CODE'].every(k=>env[k])))||!env.OPENAI_API_KEY||!env.SUNO_API_KEY)
     throw Error('Missing instant service configuration');
   const db=records(dataRoot(env)), api=apiOverride||provider(env), jobs=engine(db,api,verify,notify);
   const budget=lyricBudget(dataRoot(env),'Customer',body=>writeLyrics(body,env,fetch,2));
@@ -167,29 +175,29 @@ export function registerInstant(app,{verify,notify,limit,ip,env=process.env,apiO
   setInterval(()=>{
     try{for(const id of db.list()){
       const row=db.read(id);
-      if(row?.state==='waiting')queue.add(id);
+      if(row?.state==='waiting'||!row?.sent)queue.add(id);
       else if(row?.sent&&row.state==='ready'&&row.song.title&&Date.now()>=deadline(row))
-        db.put({...row,files:[],task:null,song:{title:'',lyrics:''}});
+        db.put({...row,files:[],task:null,budgetRef:null,song:{title:'',lyrics:'',terms:row.song.terms}});
+      else if(row?.state==='ready'&&row.sent&&Date.now()>deadline(row)+30*day)db.remove(id);
     }}
     catch{console.error('[instant] cleanup failed');}
   },day).unref();
-  let busy=false;
-  async function drain(){
-    if(busy)return;
-    busy=true;
+  const checking=new Set();
+  async function check(id){
+    if(checking.has(id))return;
+    checking.add(id);
     try{
-      for(const id of queue){
-        await run(id);
-        const row=db.read(id);
-        if(!row||row.sent||row.state==='waiting')queue.delete(id);
-      }
-    }catch{console.error('[instant] queue read failed');}finally{busy=false;}
+      await run(id);
+      const row=db.read(id);
+      if(!row||row.sent||(row.state==='waiting'&&row.alerted))queue.delete(id);
+    }catch{console.error('[instant] queue read failed');}finally{checking.delete(id);}
   }
+  function drain(){for(const id of queue)void check(id);}
   setInterval(drain,15000).unref();
   void drain();
   async function accept(id,tx){
     if(!await jobs.paid(id,tx))return false;
-    budget.complete(db.read(id).budgetRef);
+    try{budget.complete(db.read(id).budgetRef);}catch{console.warn('[instant] draft reset pending',id);}
     queue.add(id);
     void run(id);
     return true;
@@ -229,7 +237,7 @@ export function registerInstant(app,{verify,notify,limit,ip,env=process.env,apiO
   });
   // Untrusted Suno notices never supply song URLs or authorize a payment.
   app.post('/api/instant/notice',(_,res)=>res.sendStatus(200));
-  app.get('/api/instant/viva',(_,res)=>res.json({Key:env.INSTANT_VIVA_KEY}));
+  if(env.INSTANT_VIVA_KEY)app.get('/api/instant/viva',(_,res)=>res.json({Key:env.INSTANT_VIVA_KEY}));
   app.post('/api/instant/viva',async(req,res)=>{
     try{
       const {EventData:d,EventTypeId:type}=req.body||{};
@@ -249,7 +257,7 @@ export function registerInstant(app,{verify,notify,limit,ip,env=process.env,apiO
       if(req.params.file==='summary')return res.json({expired,...(paid&&!expired?{title:row.song.title,paidAt:row.paidAt}:{})});
       if(!req.params.file)return res.json(!paid?{state:'waiting',count:0}:{
         state:expired?'expired':row.state,count:canPlay?(row.files?.length||0):0,
-        retryKey:eligible(row)?row.retryKey:undefined,delayed:row.state==='generating'&&!!row.attentionSent,
+        retryKey:eligible(row)?row.retryKey:undefined,delayed:['paid','generating'].includes(row.state)&&!!row.attentionSent,
         title:row.song.title,lyrics:expired?'':row.song.lyrics,until:deadline(row),paidAt:row.paidAt});
       if(req.params.file==='lyrics'&&paid&&!expired&&row.song.lyrics)
         return res.attachment('EnZenem-dalszoveg.pdf').type('application/pdf').send(await lyricsPDF(row.song,row.paidAt));
