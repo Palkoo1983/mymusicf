@@ -427,3 +427,17 @@ test('Studio timers use wall time, resume a paid attempt and stop for terminal s
    }
  }
 });
+
+test('retain the playable track across restart while its partner is temporarily missing',async t=>{
+ const x=setup(t);
+ await x.jobs.paid(id,tx);
+ x.api.available=async url=>url==='a';
+ await x.jobs.tick(id);
+ assert.deepEqual(x.db.read(id).files,['a']);
+ x.advance();
+ x.api.status=async()=>['b'];
+ x.api.available=async()=>true;
+ await x.restart().tick(id);
+ assert.deepEqual(x.db.read(id).files,['a','b']);
+ assert.equal(x.db.read(id).state,'ready');
+});

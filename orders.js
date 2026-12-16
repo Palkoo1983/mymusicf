@@ -17,8 +17,8 @@ export function save(file, value) {
   fs.renameSync(tmp,file);
 }
 
-export function records(root) {
-  const dir=path.join(root,'instant');
+export function records(root,folder='instant') {
+  const dir=path.join(root,folder);
   fs.mkdirSync(dir,{recursive:true,mode:0o700});
   const valid=id=>/^\d{16}$/.test(id);
   function file(id){

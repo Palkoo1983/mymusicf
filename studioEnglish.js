@@ -33,7 +33,7 @@ const labels={
   "Számlázási cím": "Billing address",
   "Irányítószám, település, utca, házszám": "Postal code, city, street and house number",
   "E-mail-cím a dalhoz és a számlához": "Email for the song and invoice",
-  "Automatikus AI-dalkészítés emberi ellenőrzés nélkül. Mindkét MP3 és énekes dalnál az egyszerű dalszöveg-PDF a készítés kezdetétől 14 napig tölthető le. A Prémium önkéntes garanciája itt nem jár. Hibás teljesítés esetén a törvényes jogaid megmaradnak.": "Automatic AI production without human review. Download both MP3s and, for vocal tracks, a simple lyrics PDF for 14 days from the start of production. The voluntary Premium guarantee does not apply. Your statutory rights remain unaffected.",
+  "A dalt AI készíti emberi ellenőrzés nélkül, ezért az énekben előfordulhat kiejtési hiba. Mindkét MP3 és énekes dalnál az egyszerű dalszöveg-PDF a készítés kezdetétől 14 napig tölthető le. A Prémium önkéntes garanciája itt nem jár. Hibás teljesítés esetén a törvényes jogaid megmaradnak.": "AI creates your song without human review, so some words may be mispronounced. Download both MP3s and, for vocal tracks, a simple lyrics PDF for 14 days from the start of production. The voluntary Premium guarantee does not apply. Your statutory rights remain unaffected.",
   "Elfogadom az": "I accept the",
   "ÁSZF-et": "Terms",
   ", és megismertem az": " and have read the",

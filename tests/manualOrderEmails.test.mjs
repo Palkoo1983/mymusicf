@@ -25,7 +25,7 @@ test('old checkout without billing fields still sends confirmation and alerts ow
 });
 test('standard payment success queues mail without invoicing',()=>{
  const source=fs.readFileSync(new URL('../server.js',import.meta.url),'utf8').split('app.get("/api/payment/success"')[1].split('app.get("/api/payment/fail"')[0];
- assert.match(source,/if \(!verification.ok\)[\s\S]*manualOrderEmails[\s\S]*queueEmails\(jobs\)/);
+ assert.match(source,/if \(!verification.ok\)[\s\S]*manualOrderEmails[\s\S]*premium\.confirm\(orderCode,transactionId,jobs\)/);
  assert.doesNotMatch(source,/generateInvoicePDF|getNextInvoiceNumber|attachments:/);
 });
 test('customer invoice deadline follows standard delivery option',()=>{

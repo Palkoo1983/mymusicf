@@ -127,7 +127,7 @@ export function engine(db,api,verify,notify,now=Date.now){
             }
             if(files.length===2)save({state:'ready',files,missing:0,
               downloadStart:row.downloadStart||row.started||row.paidAt});
-            else if(missing&&(row.missing||0)<2)save({missing:(row.missing||0)+1,next:now()+15000,failures:0});
+            else if(missing&&(row.missing||0)<2)save({files,downloadStart:files.length?(row.downloadStart||row.started||row.paidAt):null,missing:(row.missing||0)+1,next:now()+15000,failures:0});
             else{
               save({files,downloadStart:files.length?(row.downloadStart||row.started||row.paidAt):null});
               failed();

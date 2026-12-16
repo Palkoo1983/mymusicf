@@ -11,7 +11,8 @@ import nodemailer from 'nodemailer';
 import dotenv from 'dotenv';
 import {manualOrderEmails} from './manualOrderEmails.js';
 import { safeAppendOrderRow } from './sheetsLogger.js';
-import fs from 'fs';
+import {dataRoot} from './orders.js';
+import {premiumOrders} from './premiumOrders.js';
 import crypto from 'crypto';
 import {
   normalizeOrderForPayment, invoiceBuyer,
@@ -19,89 +20,6 @@ import {
   validateVivaTransaction
 } from './paymentSecurity.js';
 
-
-// === DUPLA RENDELÉSFELDOLGOZÁS / DUPLA FIZETÉS ELLENI VÉDELEM ===
-// (Nem globál bool: orderCode/transactionId alapján deduplikálunk rövid TTL-lel.)
-const processedPayments = new Map(); // key -> ts
-const PAYMENT_TTL_MS = 6 * 60 * 60 * 1000; // 6 óra
-
-// === RENDELÉS ADATOK BIZTONSÁGOS TÁROLÁSA (global.lastOrderData kiváltása) ===
-// Viva orderCode alapján tároljuk a rendelés payloadot rövid TTL-lel,
-// hogy párhuzamos fizetéseknél se csússzanak össze az adatok.
-const pendingOrders = new Map(); // orderCode -> { ts, order }
-const ORDER_TTL_MS = 6 * 60 * 60 * 1000; // 6 óra
-const PENDING_ORDERS_FILE = './data/pending-orders.json';
-
-function ensureDataDir() {
-  const dir = './data';
-  if (!fs.existsSync(dir)) {
-    fs.mkdirSync(dir, { recursive: true });
-  }
-}
-
-function persistPendingOrders() {
-  try {
-    ensureDataDir();
-    // csak a szükséges minimális adatot mentjük
-    const out = {};
-    for (const [oc, rec] of pendingOrders) {
-      if (oc && rec && rec.ts && rec.order) out[oc] = rec;
-    }
-    fs.writeFileSync(PENDING_ORDERS_FILE, JSON.stringify(out, null, 2), 'utf8');
-  } catch (e) {
-    console.warn('[PENDING_ORDERS] persist failed:', e?.message || e);
-  }
-}
-
-function restorePendingOrders() {
-  try {
-    ensureDataDir();
-    if (!fs.existsSync(PENDING_ORDERS_FILE)) return;
-    const raw = fs.readFileSync(PENDING_ORDERS_FILE, 'utf8');
-    const json = JSON.parse(raw || '{}');
-    if (!json || typeof json !== 'object') return;
-    const now = Date.now();
-    for (const [oc, rec] of Object.entries(json)) {
-      if (!oc || !rec || !rec.ts || !rec.order) continue;
-      if ((now - rec.ts) > ORDER_TTL_MS) continue;
-      pendingOrders.set(String(oc), rec);
-    }
-  } catch (e) {
-    console.warn('[PENDING_ORDERS] restore failed:', e?.message || e);
-  }
-}
-
-// Induláskor visszatöltjük a még élő (TTL-en belüli) pending order rekordokat.
-restorePendingOrders();
-
-function cleanupPendingOrders(now) {
-  for (const [oc, rec] of pendingOrders) {
-    if (!rec || !rec.ts || (now - rec.ts) > ORDER_TTL_MS) pendingOrders.delete(oc);
-  }
-}
-
-function storePendingOrder(orderCode, order) {
-  const oc = (orderCode || '').toString().trim();
-  if (!oc) return;
-  cleanupPendingOrders(Date.now());
-  pendingOrders.set(oc, { ts: Date.now(), order: order || {} });
-  persistPendingOrders();
-}
-
-function loadPendingOrder(orderCode) {
-  const oc = (orderCode || '').toString().trim();
-  if (!oc) return null;
-  cleanupPendingOrders(Date.now());
-  const rec = pendingOrders.get(oc);
-  return rec && rec.order ? rec.order : null;
-}
-
-function deletePendingOrder(orderCode) {
-  const oc = (orderCode || '').toString().trim();
-  if (!oc) return;
-  pendingOrders.delete(oc);
-  persistPendingOrders();
-}
 
 // === INTERNAL CLIENT REF (enz_ref) ===
 // We add our own reference to success/fail URLs so the redirect ALWAYS contains a key,
@@ -115,16 +33,6 @@ function extractEnzRef(req) {
   const v = q.enz_ref || q.enzRef || q.enzref || q.enzenem_ref || q.enzenemRef || q.ref || q.reference;
   return (v !== undefined && v !== null) ? String(v).trim() : '';
 }
-
-function paymentKey(orderCode, transactionId) {
-  const oc = (orderCode || '').toString().trim();
-  const tx = (transactionId || '').toString().trim();
-  if (oc && tx) return `oc:${oc}|tx:${tx}`;
-  if (tx) return `tx:${tx}`;
-  if (oc) return `oc:${oc}`;
-  return '';
-}
-
 
 // --- Extract Viva redirect params robustly ---
 // Viva Smart Checkout redirect may not use 'orderCode'/'transactionId' keys consistently.
@@ -163,26 +71,6 @@ function extractTransactionId(req) {
     if (/^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$/.test(sv)) return sv;
   }
   return '';
-}
-
-function cleanupProcessedPayments(now) {
-  // ritka, olcsó takarítás
-  for (const [k, ts] of processedPayments) {
-    if (now - ts > PAYMENT_TTL_MS) processedPayments.delete(k);
-  }
-}
-
-function isPaymentProcessed(key) {
-  if (!key) return false;
-  const now = Date.now();
-  cleanupProcessedPayments(now);
-  const ts = processedPayments.get(key);
-  return !!ts && (now - ts) <= PAYMENT_TTL_MS;
-}
-
-function markPaymentProcessed(key) {
-  if (!key) return;
-  processedPayments.set(key, Date.now());
 }
 
 dotenv.config();
@@ -295,7 +183,7 @@ async function sendViaSMTP({ to, subject, html, replyTo, attachments }) {
   return { messageId: info.messageId };
 }
 
-async function sendViaResend({ to, subject, html, replyTo, attachments }) {
+async function sendViaResend({ idempotencyKey, to, subject, html, replyTo, attachments }) {
   if (!ENV.RESEND_API_KEY) return { skipped: true, reason: 'RESEND_API_KEY not set' };
 
   const from = ENV.MAIL_FROM || 'onboarding@resend.dev';
@@ -324,6 +212,7 @@ async function sendViaResend({ to, subject, html, replyTo, attachments }) {
     method: 'POST',
     headers: {
       'Authorization': `Bearer ${ENV.RESEND_API_KEY}`,
+      ...(idempotencyKey?{'Idempotency-Key':idempotencyKey}:{}),
       'Content-Type': 'application/json'
     },
     body: JSON.stringify(payload)
@@ -356,6 +245,10 @@ async function sendMailFast(args) {
   console.log('[MAIL:SIMULATED]', { to: args.to, subject: args.subject });
   return { simulated: true };
 }
+
+const premium=premiumOrders(dataRoot(),sendMailFast);
+setInterval(premium.drain,60000).unref();
+setImmediate(premium.drain);
 
 function queueEmails(tasks) {
   setImmediate(async () => {
@@ -602,12 +495,11 @@ app.post("/api/payment/create", async (req, res) => {
       __payment_amount: total
     };
 
-    // Rendelés adat elmentése (enz_ref + orderCode)
+    // Rendelés adat elmentése (orderCode)
     let ticket;
     if(automatic)ticket=instant.create(orderCode,data,req,reservation.percent);
     else {
-      storePendingOrder(enzRef, securedOrder);
-      storePendingOrder(orderCode, securedOrder);
+      premium.stage(String(orderCode),securedOrder);
     }
 
     reservation.commit();
@@ -665,14 +557,11 @@ app.get("/api/payment/success", async (req, res) => {
   }catch{return res.status(503).send('Az ellenőrzés átmenetileg nem elérhető.');}
 
   // === DUPLA FUTÁS ELLENI VÉDELEM (orderCode/transactionId alapján) ===
-  const pkey = paymentKey(orderCode || enzRef, transactionId);
-  if (pkey && isPaymentProcessed(pkey)) {
-    console.log('[SUCCESS] Már feldolgozott fizetés (dedupe) → főoldal', pkey);
-    return res.redirect('/?paid=success');
-  }
-
-  // Rendelés payload betöltése orderCode alapján (biztonságos párhuzamos fizetésekhez)
-  let o = (enzRef ? loadPendingOrder(enzRef) : null) || (orderCode ? loadPendingOrder(orderCode) : null) || {};
+  let entry;
+  try { entry=premium.read(orderCode); }
+  catch { return res.status(503).send('Ne fizess újra! Frissítsd az oldalt pár perc múlva. / Please refresh in a few minutes. Do not pay again.'); }
+  if (entry?.tx && entry.tx===transactionId) return res.redirect('/?paid=success');
+  let o=entry?.order;
 
   // Rendelési adat nélkül nem állítható össze és nem igazolható az elvárt összeg.
   if (!o || !Object.keys(o).length) {
@@ -730,14 +619,18 @@ app.get("/api/payment/success", async (req, res) => {
   }
 
   // A Viva-lekérdezés alatt érkező párhuzamos callback ellen újra ellenőrzünk.
-  if (isPaymentProcessed(pkey)) return res.redirect('/?paid=success');
-  markPaymentProcessed(pkey);
-  console.log('[PAYMENT VERIFIED]', { orderCode, transactionId, amount: expectedAmount, currency: 'HUF' });
-
-  // A belső ellenőrzési metaadatok nem kerülnek át a feldolgozásba és az e-mailekbe.
   o = { ...o };
   delete o.__payment_order_code;
   delete o.__payment_amount;
+  try {
+    const jobs=manualOrderEmails({o,orderCode,expectedAmount,adminEmail:ENV.TO_EMAIL || ENV.SMTP_USER,escapeHtml});
+    if(!premium.confirm(orderCode,transactionId,jobs))return res.redirect('/?paid=success');
+    setImmediate(()=>premium.processOne(orderCode));
+    console.log('[PAYMENT VERIFIED]', {orderCode, amount:expectedAmount, currency:'HUF'});
+  } catch (e) {
+    console.error('[PREMIUM] Cannot queue paid order',orderCode,e.code);
+    return res.status(503).send('Sikeres fizetés. Ne fizess újra! Frissítsd az oldalt pár perc múlva vagy írj nekünk. / Payment received. Do not pay again. Refresh in a few minutes or contact info@enzenem.hu.');
+  }
 
   // Human-led fulfillment: log the paid brief without any AI request.
   // Sheet logging remains independent from confirmation and invoice emails.
@@ -748,22 +641,6 @@ app.get("/api/payment/success", async (req, res) => {
     format: o.package === 'video' ? 'mp4' : o.package === 'premium' ? 'wav' : 'mp3',
     delivery: o.delivery_label || ''
   }).catch(error => console.warn('[MANUAL ORDER LOG]', error?.message || error)));
-
-  // Sikeres flow után töröljük a pending order-t (a dedupe már védi az ismétlődést)
-  if (enzRef) deletePendingOrder(enzRef);
-  if (orderCode) deletePendingOrder(orderCode);
-
-  // Paid manual orders only. Invoices are issued separately in NAV Online Számlázó.
-  try {
-    const jobs=manualOrderEmails({o,orderCode,expectedAmount,adminEmail:ENV.TO_EMAIL || ENV.SMTP_USER,escapeHtml});
-    queueEmails(jobs);
-    console.log("[MAIL:QUEUED] Customer + Admin email sent after success");
-  } catch (e) {
-    console.warn(
-      "[SUCCESS EMAIL] Email sending error after success:",
-      e?.message || e
-    );
-  }
 
   // ====== HTML VISSZAJELZÉS ======
 res.send(`

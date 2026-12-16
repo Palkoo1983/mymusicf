@@ -1,0 +1,40 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import {premiumOrders} from '../premiumOrders.js';
+
+test('premium checkout survives restart, isolates orders and retries only unsent mail',async t=>{
+  const root=fs.mkdtempSync(path.join(os.tmpdir(),'premium-'));
+  t.after(()=>fs.rmSync(root,{recursive:true,force:true}));
+  let time=1;
+  const calls=[], id='9123456789012345', other='1123456789012345';
+  const open=()=>premiumOrders(root,async job=>{
+    calls.push(job);
+    return calls.length===1?{simulated:true}:{id:'accepted'};
+  },()=>time);
+  const a=open();
+  a.stage(id,{name:'first'});
+  a.stage(other,{name:'second'});
+  const b=open();
+  assert.equal(b.read(id).order.name,'first');
+  assert.equal(b.read(other).order.name,'second');
+  assert.throws(()=>b.stage(id,{}));
+  const jobs=[{to:'buyer'},{to:'owner'}];
+  assert.ok(b.confirm(id,'tx',jobs));
+  assert.equal(b.confirm(id,'tx',jobs),false);
+  assert.throws(()=>b.confirm(id,'wrong',jobs));
+  await Promise.all([b.drain(),b.processOne(id)]);
+  assert.equal(b.read(id).jobs.length,1);
+  time+=61000;
+  await open().drain();
+  assert.deepEqual(calls.map(c=>c.to),['buyer','owner','buyer']);
+  assert.equal(calls[0].idempotencyKey,calls[2].idempotencyKey);
+  assert.deepEqual(open().read(id).jobs,[]);
+  assert.equal(open().read(id).order,undefined);
+  time+=86400000;
+  await open().drain();
+  assert.equal(a.read(other),null);
+  assert.equal(a.read(id),null);
+});
