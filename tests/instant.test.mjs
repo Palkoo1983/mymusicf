@@ -441,3 +441,22 @@ test('retain the playable track across restart while its partner is temporarily 
  assert.deepEqual(x.db.read(id).files,['a','b']);
  assert.equal(x.db.read(id).state,'ready');
 });
+
+test('both lyric languages prioritize the brief and retain card choices on revision',async()=>{
+ for(const [ui_language,brief,priority,style] of [
+  ['hu','Kaba csak a bal papucsot hozza.','A leírás az elsődleges','sorhosszt'],
+  ['en','Kaba only brings the left slipper.','Prioritize the brief','line length']
+ ]){
+  const input={...song,ui_language,brief,styles:'Barátság, melodic hip hop, bright, cheerful',vocal:'choir'};
+  const calls=[];
+  await writeLyrics(input,{},async(_,opts)=>{
+   calls.push(JSON.parse(opts.body).messages);
+   return Response.json({choices:[{finish_reason:'stop',message:{content:'la '.repeat(calls.length===1?10:800)}}]});
+  });
+  assert.equal(calls.length,2);
+  for(const [system,user] of calls){
+   assert.ok(system.content.includes(priority)&&system.content.includes(style));
+   assert.deepEqual(JSON.parse(user.content),{brief,vocal:input.vocal,style:input.styles,title:input.title});
+  }
+ }
+});
