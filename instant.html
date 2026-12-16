@@ -71,7 +71,7 @@ summary{cursor:pointer;color:var(--silver)}
   #results{gap:12px;margin:16px 0}
 }
 #restart{width:auto;margin:0 0 14px;padding:10px 16px}
-#versions{display:flex;flex-wrap:wrap;gap:8px}#versions button{flex:1;min-width:135px;font-size:14px;padding:10px}
+#versions button[aria-pressed="true"]{border:2px solid #ecf4ff;background:#34465d;color:white}#versions{display:flex;flex-wrap:wrap;gap:8px}#versions button{flex:1;min-width:135px;font-size:14px;padding:10px}
 #quota{margin:12px 0;color:var(--silver)}
 #past{margin:20px auto}#past a{display:block;background:#101b28;padding:14px;border:1px solid var(--line);border-radius:12px;margin:8px 0;overflow-wrap:anywhere}
 
@@ -119,9 +119,10 @@ progress::-moz-progress-bar{background:var(--metal)}
 <label for="brief">Mesélj egy kicsit!</label>
 <textarea id="brief" rows="4" maxlength="2000" placeholder="Kinek szól a dal? Melyik közös pillanatot őrzöd?"></textarea>
 <button type="button" class="secondary" id="write">Dalszöveg készítése</button>
-<small id="quota" role="status"></small><div id="versions"></div><small id="hint" role="status"></small>
+<small id="quota" role="status"></small><small id="hint" role="status"></small>
 </div>
 <div id="words">
+<div id="versions"></div>
 <label for="lyrics">Dalszöveg · szabadon átírhatod</label>
 <div id="parts" hidden>
 <small>A női hang jele A, a férfié B. Az A+B részeket együtt éneklik. Jelöléshez állj a versszak első sorába, majd válassz szólamot.</small>
@@ -162,6 +163,7 @@ progress::-moz-progress-bar{background:var(--metal)}
 <section id="past" hidden><h2>Korábbi dalaim</h2><p>Ezen a böngészőn indított rendeléseid. Másik készüléken az e-mailben kapott személyes linkkel nyithatod meg őket.</p><div id="orders"></div><button id="forget" class="secondary" type="button">Mentett linkek törlése ezen az eszközön</button></section>
 </main>
 <script src="/wheel-state.js?v=1"></script>
+<script src="/draft-versions.js?v=1"></script>
 <script type="module">
 import {planSong} from '/songLength.js';
 import {normalizeLyrics} from '/hungarianLyrics.js';
@@ -241,6 +243,17 @@ const steps=[
 let choices=[],approvedSong=null;
 
 let budget=null,writing=false,versions=[],restarting=false;
+window.addEventListener('beforeunload',event=>{
+  if(writing){event.preventDefault();event.returnValue=true;}
+});
+const shared=window.draftVersions?.('Customer');
+function mergeVersions(items){
+  if(!Array.isArray(items))return;
+  for(let i=0;i<2;i++)if(typeof items[i]==='string'&&items[i])versions[i]=items[i];
+}
+window.addEventListener('storage',e=>{
+  if(shared&&e.key?.startsWith(shared.prefix)&&budget&&!writing&&!restarting)void syncBudget();
+});
 const staleMessage='Egy másik lapon már új dal indult. Mentsd el, amit meg szeretnél tartani, majd frissítsd az oldalt.';
 function paintBudget(){
   if(!budget)return;
@@ -251,8 +264,10 @@ function paintBudget(){
   if(!writing)$('write').textContent=left===1?'Második dalszöveg készítése':'Dalszöveg készítése a történetemből';
   $('versions').replaceChildren();
   versions.forEach((v,i)=>{
+    if(!v)return;
     const b=document.createElement('button');b.type='button';b.className='secondary';
-    b.textContent=(i+1)+'. szöveg betöltése';
+    b.textContent=(document.documentElement?.lang==='en'?'Load lyrics '+(i+1):(i+1)+'. szöveg betöltése');
+    b.setAttribute('aria-pressed',String($('lyrics').value===v));
     b.disabled=writing;
     b.onclick=()=>{
       if($('lyrics').value&&!versions.includes($('lyrics').value)&&!confirm('A kézi módosításaid elvesznek. Visszatöltöd a szöveget?'))return;
@@ -268,7 +283,10 @@ async function syncBudget(){
     if(!response.ok)return;
     const state=await response.json();
     if(budget&&budget.draft!==state.draft)return false;
-    budget=state;paintBudget();return true;
+    const cached=await shared?.read(state.draft,2-state.remaining);
+    if(restarting||(budget&&budget.draft!==state.draft))return false;
+    if(budget&&budget.remaining<state.remaining)return true;
+    budget=state;mergeVersions(cached);paintBudget();return true;
   }catch{}
 }
 async function generateText(input){
@@ -284,7 +302,9 @@ async function generateText(input){
   }
   if(restarting||!result.lyrics||result.draft!==budget.draft)throw Error('draft');
   budget={draft:result.draft,remaining:result.remaining};
-  versions.push(result.lyrics);
+  const slot=1-result.remaining;
+  versions[slot]=result.lyrics;
+  await shared?.save(result.draft,slot,result.lyrics);
   return result.lyrics;
 }
 async function freshStart(){
@@ -314,6 +334,7 @@ async function freshStart(){
     notice.textContent=e.message==='stale'?staleMessage:'Az újrakezdés nem sikerült. A vázlatod megmaradt. Próbáld újra.';
     return;
   }
+  shared?.clear();
   versions=[];choices=[];step=0;approvedSong=null;
   $('studio').reset();
   for(const key of ['title','brief','lyrics'])$(key).value='';
@@ -372,6 +393,7 @@ function showLength(){
   if(review)review.textContent='Két MP3 · kb. '+duration+' / dal';
 }
 function update(){
+  if(!writing)Array.from($('versions').children||[]).forEach((b,i)=>b.setAttribute('aria-pressed',String(versions.filter(Boolean)[i]===$('lyrics').value)));
   $('voiceWarning').hidden=chosen(3)?.[3]==='duet'||!/^\[.*\|\s*(?:Female Solo|Male Solo|Both Vocals)\s*\|/im.test($('lyrics').value);
   showLength();
   const tooLong=!instrumental()&&$('lyrics').value.trim().length>5000;
@@ -719,7 +741,15 @@ async function init(){
     }
     const draft=JSON.parse(sessionStorage.getItem('instantCards4'));
     if(draft&&(!budget||!draft.draftId||draft.draftId===budget.draft)&&Number.isInteger(draft.step)&&draft.step>=0&&draft.step<=5){
-      versions=Array.isArray(draft.versions)?draft.versions.slice(0,2):[];
+      if(!budget||draft.draftId===budget.draft){
+        const local=draft.versions;
+        if(Array.isArray(local))for(let i=0;i<2;i++){
+          if(!versions[i]&&local[i]&&(!budget||i<2-budget.remaining)){
+            versions[i]=local[i];
+            if(budget)void shared?.save(budget.draft,i,local[i]);
+          }
+        }
+      }
       choices=draft.choices;
       for(let i=0;i<draft.step;i++)if(!(i===4&&instrumental())&&!chosen(i))throw Error();
       step=draft.step;

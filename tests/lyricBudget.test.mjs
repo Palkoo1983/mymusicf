@@ -164,3 +164,43 @@ test('one automatic correction uses one slot and persistent failure uses none',a
  await b.generate(req,res);
  assert.equal(res.code,502);assert.equal(count,4);assert.equal(b.info(req,res).remaining,1);
 });
+
+import {webcrypto} from 'node:crypto';
+import {englishTemplate} from '../studioEnglish.js';
+for(const name of ['instant','english','studio'])test(name+' two tabs keep both originals and restore either without spending another attempt',async()=>{
+ const raw=fs.readFileSync(new URL('../'+(name==='english'?'instant':name)+'.html',import.meta.url),'utf8');
+ const page=name==='english'?englishTemplate(raw):raw;
+ assert.ok(page.indexOf('id="versions"')>page.indexOf('id="words"'));
+ const script=page.split('<script>')[1].split('</script>')[0].split('\ninit()')[0];
+ const sharedScript=fs.readFileSync(new URL('../public/draft-versions.js',import.meta.url),'utf8');
+ const slots=new Map(),session={cookie:''};
+ let calls=0,draft='current';
+ function tab(sessionData=session){
+   const nodes={};
+   const element=()=>({value:'',children:[],setAttribute(){},replaceChildren(){this.children=[]},append(...a){this.children.push(...a)}});
+   const ctx={document:{get cookie(){return sessionData.cookie},set cookie(x){sessionData.cookie=x.split(';')[0]},documentElement:{lang:name==='english'?'en':'hu'},getElementById:id=>nodes[id]??=element(),createElement:element},
+     crypto:webcrypto,btoa,atob,TextEncoder,TextDecoder,window:{addEventListener(){}},confirm:()=>true,
+     localStorage:{getItem:k=>slots.get(k),setItem:(k,v)=>slots.set(k,v),removeItem:k=>slots.delete(k)},
+     fetch:async p=>({ok:true,json:async()=>p.endsWith('/lyrics')?{draft,lyrics:['Első dal','Második dal'][calls++],remaining:2-calls}:{draft,remaining:2-calls}})};
+   vm.runInNewContext(sharedScript,ctx);vm.runInContext(script,ctx);
+   vm.runInContext((name==='studio'?'':'live=true;')+'step=5;choices=[0,0,0,0,1]',ctx);
+   return {ctx,nodes};
+ }
+ const a=tab();await a.ctx.generateText({});
+ const b=tab();await b.ctx.syncBudget();
+ assert.equal(b.nodes.versions.children.length,1);
+ await b.ctx.generateText({});await a.ctx.syncBudget();
+ const c=tab();await c.ctx.syncBudget();
+ for(const x of [a,c]){
+   assert.equal(x.nodes.versions.children.length,2);
+   assert.equal(x.nodes.write.hidden,true);
+   for(const i of [1,0,1]){
+     x.nodes.versions.children[i].onclick();
+     assert.equal(x.nodes.lyrics.value,['Első dal','Második dal'][i]);
+   }
+ }
+ assert.equal(calls,2);
+ assert.ok(!JSON.stringify([...slots.values()]).includes('Második dal'));
+ const stranger=tab({cookie:''});await stranger.ctx.syncBudget();assert.equal(stranger.nodes.versions.children.length,0);
+ draft='different';const other=tab();await other.ctx.syncBudget();assert.equal(other.nodes.versions.children.length,0);
+});
