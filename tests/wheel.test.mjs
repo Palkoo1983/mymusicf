@@ -40,3 +40,48 @@ test('expired draw cannot start checkout',()=>{
     assert.equal(reserve({package:'basic',wheelToken:d.token,quotedTotal:7500*(100-d.percent)/100}),null);
   } finally { Date.now=now; revoke(d.token); }
 });
+
+import {normalizeInstant,musicBody} from '../instantApi.js';
+import {engine,checkout} from '../instant.js';
+import {englishTemplate} from '../studioEnglish.js';
+import {readFileSync} from 'node:fs';
+import vm from 'node:vm';
+test('Studio: wheel survives reload, bank verification uses discounted price and retry keeps amount',async()=>{
+ const store=new Map();
+ let time=Date.now();
+ function page(){
+   const window={addEventListener(){},dispatchEvent(){}};
+   vm.runInNewContext(readFileSync(new URL('../public/wheel-state.js',import.meta.url),'utf8'),{window,Event,Date:{now:()=>time},setTimeout(){},clearTimeout(){},localStorage:{getItem:k=>store.get(k),setItem:(k,v)=>store.set(k,v),removeItem:k=>store.delete(k)}});
+   return window.EnzWheel;
+ }
+ const a=spin();page().save({...a,until:time+a.ttl});
+ time+=1799000;
+ const w=page(),req={package:'instant',ui_language:'en',title:'Song',styles:'pop',lyrics:'On 18 May',email:'a@example.org',buyer:'Mock Test',address:'Test street 1',approved:true,consent:true,vocal:'female'};
+ assert.ok(w.attach(req,3500));assert.equal(w.percent,a.percent);
+ const song=normalizeInstant(req);
+ assert.equal(musicBody(song,'').lyrics,'On 18 May');
+ const deal=checkout(song,true);
+ assert.equal(deal.total,3500*(100-a.percent)/100);
+ assert.equal(reserve({package:'basic',wheelToken:a.token,quotedTotal:w.quote(7500)}),null);
+ const id='1234567890123456',tx='aaaaaaaa-1234-5678-abcd-012345678901';
+ let row;const db={read:()=>row,put:x=>row=x};
+ const jobs=engine(db,{start:async()=>'task',status:async()=>false},async opt=>validateVivaTransaction({orderCode:id,statusId:'F',amount:deal.total,currencyCode:348},opt),async()=>{});
+ jobs.create(id,song,null,deal.percent);deal.commit();
+ assert.ok(await jobs.paid(id,tx));await jobs.tick(id);
+ assert.ok(jobs.retry(id,row.token,row.retryKey));assert.equal(row.amount,deal.total);
+ assert.equal(checkout(normalizeInstant(req),true),null);
+ time+=1001;assert.equal(page().percent,0);
+});
+test('both language templates compile with translated checkout and return links',()=>{
+ const hu=readFileSync(new URL('../instant.html',import.meta.url),'utf8');
+ const en=englishTemplate(hu);
+ for(const page of [hu,en])new Function(page.split('<script>')[1].split('</script>')[0]);
+ assert.match(en,/Back to home/);assert.match(en,/What kind of song/);assert.match(en,/Billing name/);
+ assert.match(en,/Order and pay/);assert.match(en,/aszf.html#studio-en/);assert.match(hu,/Vissza a főoldalra/);
+});
+test('discount table for both categories',()=>{
+ for(const [pct,studio,premium] of [[5,3325,7125],[10,3150,6750],[20,2800,6000]]){
+   assert.equal(checkoutAmount({package:'instant'},pct),studio);
+   assert.equal(checkoutAmount({package:'basic'},pct),premium);
+ }
+});

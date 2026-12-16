@@ -472,7 +472,8 @@ html body.gold-theme .topbar .brand #record-wheel img {
 #song-finder a { color: #ffe0a2; min-height: 44px; display: flex; align-items: center; }
 #song-finder a.bundle-cta { color: #18130a; justify-content: center; }
 </style>
-<script src="/song-finder.js?v=studio3" defer></script>
+<script src="/wheel-state.js?v=1" defer></script>
+<script src="/song-finder.js?v=shared1" defer></script>
 <style>
 .musical-premiere { box-sizing:border-box; width:min(100%, 68rem); margin:0 auto 1rem; padding:.9rem clamp(.9rem,3vw,2rem); display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:.7rem 1.4rem; border:1px solid #b89052; border-radius:14px; background:linear-gradient(110deg,#161725,#312438); color:#fff3dd; }
 .musical-premiere strong { display:block; font-size:clamp(1.05rem,2.4vw,1.35rem); }
@@ -606,7 +607,7 @@ function stopVideo(btn) {
     <div class="record-actions">
       <button id="record-wheel" type="button" aria-haspopup="dialog" aria-controls="song-finder">
         <img src="/assets/enzenem_logo.svg" alt="" width="112" height="112" decoding="async" fetchpriority="high">
-        <span id="record-offer"><span class="zh">Prémium · Pörgess 5–20%-ért!</span><span class="ze">Premium · Spin for 5–20% off!</span></span>
+        <span id="record-offer"><span class="zh">Pörgess 5–20%-ért!</span><span class="ze">Spin for 5–20% off!</span></span>
       </button>
       <button id="record-finder" type="button" aria-haspopup="dialog" aria-controls="song-finder">Dalajánló</button>
     </div>
@@ -624,7 +625,7 @@ function stopVideo(btn) {
   </div>
 
     <nav class="vinyl-tabs">
-      <a href="/azonnali" id="studioDisc"><div>EnZenem<br>Stúdió<small><span class="zh">Alkosd meg<br>a saját dalod</span><span class="ze">Create your<br>song in HU</span></small></div></a>
+      <a href="/azonnali" id="studioDisc"><div>EnZenem<br>Stúdió<small><span class="zh">Alkosd meg<br>a saját dalod</span><span class="ze">Create your<br>own song</span></small></div></a>
       <button class="tab" data-target="order"><span class="gold-text"><span class="zh">Prémium<br>Megrendelés</span><span class="ze">Premium<br>Order</span></span></button>
       <button class="tab" data-target="intro"><span class="gold-text">Bemutatkozás</span></button>
       <button class="tab" data-target="pricing"><span class="gold-text">Árak / Csomagok</span></button>
@@ -866,11 +867,11 @@ function stopVideo(btn) {
     <section class="panel" id="pricing">
       <h2 class="gold-text">Árak &amp; Csomagok</h2><div id="songCompare">
 <div class="choices">
-<a href="/azonnali"><small><span class="zh">TE ALKOTSZ</span><span class="ze">CREATE IT YOURSELF</span></small><strong>EnZenem Stúdió</strong><span class="zh">Alkosd meg a saját dalod AI segítségével.</span><span class="ze">Create your own song with AI in Hungarian.</span><b>3 500 Ft</b><em><span class="zh">Dalalkotás</span><span class="ze">Open Studio</span> →</em></a>
+<a href="/azonnali"><small><span class="zh">TE ALKOTSZ</span><span class="ze">CREATE IT YOURSELF</span></small><strong>EnZenem Stúdió</strong><span class="zh">Alkosd meg a saját dalod AI segítségével.</span><span class="ze">Create your own song with AI.</span><b>3 500 Ft</b><em><span class="zh">Dalalkotás</span><span class="ze">Open Studio</span> →</em></a>
 <a href="#order" data-jump="order"><small><span class="zh">RÁNK BÍZOD</span><span class="ze">LEAVE IT TO US</span></small><strong><span class="zh">Prémium</span><span class="ze">Premium</span></strong><span class="zh">Egyedi dalkészítés, személyes odafigyeléssel.</span><span class="ze">A bespoke song with a personal touch.</span><b><span class="zh">7 500 Ft-tól</span><span class="ze">From 7 500 Ft</span></b><em><span class="zh">Megrendelem</span><span class="ze">Order now</span> →</em></a>
 </div>
 <table><thead><tr><th><span class="zh">Mit kapsz?</span><span class="ze">Included</span></th><th>Stúdió</th><th><span class="zh">Prémium</span><span class="ze">Premium</span></th></tr></thead><tbody><tr><th scope="row"><span class="zh">Két dalváltozat</span><span class="ze">Two versions</span></th><td><strong aria-hidden="true">✓</strong><span class="reader"><span class="zh">Igen</span><span class="ze">Yes</span></span></td><td><strong aria-hidden="true">✓</strong><span class="reader"><span class="zh">Igen</span><span class="ze">Yes</span></span></td></tr><tr><th scope="row"><span class="zh">Dalszöveg</span><span class="ze">Lyrics</span></th><td><span class="zh">Saját vagy AI</span><span class="ze">Your own or AI</span></td><td><span class="zh">Gyakorlott dalszövegíró</span><span class="ze">Experienced lyricist</span></td></tr><tr><th scope="row"><span class="zh">Zene</span><span class="ze">Music</span></th><td>AI</td><td><span class="zh">Alkotói csapat + AI</span><span class="ze">Creative team + AI</span></td></tr><tr><th scope="row"><span class="zh">Emberi ellenőrzés</span><span class="ze">Human review</span></th><td><strong aria-hidden="true">×</strong><span class="reader"><span class="zh">Nem</span><span class="ze">No</span></span></td><td><strong aria-hidden="true">✓</strong><span class="reader"><span class="zh">Igen</span><span class="ze">Yes</span></span></td></tr><tr><th scope="row">MP3</th><td><strong aria-hidden="true">✓</strong><span class="reader"><span class="zh">Igen</span><span class="ze">Yes</span></span></td><td><strong aria-hidden="true">✓</strong><span class="reader"><span class="zh">Igen</span><span class="ze">Yes</span></span></td></tr><tr><th scope="row"><span class="zh">Feliratos MP4</span><span class="ze">Lyric video · MP4</span></th><td><strong aria-hidden="true">×</strong><span class="reader"><span class="zh">Nem</span><span class="ze">No</span></span></td><td><strong aria-hidden="true">✓</strong><span class="reader"><span class="zh">Igen</span><span class="ze">Yes</span></span></td></tr><tr><th scope="row"><span class="zh">Stúdióminőségű WAV</span><span class="ze">Studio WAV</span></th><td><strong aria-hidden="true">×</strong><span class="reader"><span class="zh">Nem</span><span class="ze">No</span></span></td><td><strong aria-hidden="true">✓</strong><span class="reader"><span class="zh">Igen</span><span class="ze">Yes</span></span></td></tr><tr><th scope="row"><span class="zh">Dalszöveg PDF</span><span class="ze">Lyrics PDF</span></th><td><span class="zh">Egyszerű</span><span class="ze">Simple</span></td><td><span class="zh">Képeslap stílusú</span><span class="ze">Gift design</span></td></tr><tr><th scope="row"><span class="zh">Elkészítés</span><span class="ze">Delivery</span></th><td><span class="zh">Automatikus</span><span class="ze">Automatic</span></td><td><span class="zh">6 / 24 / 48 óra</span><span class="ze">6 / 24 / 48 h</span></td></tr><tr><th scope="row"><span class="zh">100% pénzvisszafizetési garancia¹</span><span class="ze">100% money-back guarantee¹</span></th><td><strong aria-hidden="true">×</strong><span class="reader"><span class="zh">Nem</span><span class="ze">No</span></span></td><td><strong aria-hidden="true">✓</strong><span class="reader"><span class="zh">Igen</span><span class="ze">Yes</span></span></td></tr></tbody></table>
-<p><span class="zh">A Prémium csomagban egy formátumot választhatsz. A 24 és 6 órás kézbesítés feláras. A Stúdióban mindkét MP3-at letöltheted 14 napig. Dalszöveg énekes dalhoz jár. A karácsonyi akció és a szerencsekerék csak a Prémium dalokra érvényes.</span><span class="ze">Choose one Premium format. 24 h and 6 h delivery cost extra. Download both Studio MP3s for 14 days. Lyrics are for vocal songs. Christmas and wheel discounts apply only to Premium songs.</span></p>
+<p><span class="zh">A Prémium csomagban egy formátumot választhatsz. A 24 és 6 órás kézbesítés feláras. A Stúdióban mindkét MP3-at letöltheted 14 napig. Dalszöveg énekes dalhoz jár. A szerencsekerék a Stúdió és a Prémium aktuális árából is enged.</span><span class="ze">Choose one Premium format. 24 h and 6 h delivery cost extra. Download both Studio MP3s for 14 days. Lyrics are for vocal songs. Wheel discounts apply to both Studio and Premium, including promotional prices.</span></p>
 <p><span class="zh">¹ Ha a Prémium dal nem a megrendelésed szerint készül el vagy lekéssük a vállalt határidőt, a teljes díjat visszatérítjük. Törvényes jogaid mindkét szolgáltatásnál megmaradnak.</span><span class="ze">¹ Full Premium refund for a song that differs from the agreed order or misses the agreed deadline. Your statutory rights apply to both services.</span> <a href="/aszf.html#studio"><span class="zh">Részletek</span><span class="ze">Terms</span></a></p>
 <h3><span class="zh">Prémium · Válassz formátumot</span><span class="ze">Premium · Choose a format</span></h3></div>
       <div class="promo-banner"><span class="gold-text">Karácsonyi akció – 50% kedvezmény</span></div>
@@ -958,7 +959,7 @@ function stopVideo(btn) {
         <input autocomplete="off" name="_hp" style="display:none" tabindex="-1" type="text"/>
         <div class="grid">
         <label class="gold-text">Csomag (fizetés bankkártyával: Visa vagy MasterCard)
-  <select name="package" required>
+  <strong id="wheelTop" style="display:block;color:#ffdb89" aria-live="polite"></strong><select name="package" required>
     <option value="basic">Alap (MP3) – 7 500 Ft</option>
     <option value="video">Videó csomag (MP4) – 15 000 Ft</option>
     <option value="premium">Prémium (WAV) – 25 000 Ft</option>
@@ -1368,7 +1369,7 @@ function stopVideo(btn) {
 
   <link rel="stylesheet" href="video-clips.css?v=230">
   <script src="video-clips.js?v=20261109" defer></script>
-  <script src="script.js?v=manualinvoice1"></script>
+  <script src="script.js?v=shared1"></script>
 
 <script src="/assets/novabot/novabot.js?v=20261017-chat-hint"></script>
 
@@ -1501,7 +1502,7 @@ initOrderChipPatch();
 
 
 
-<script src="/enzenem-generate.js?v=manualinvoice1"></script>
+<script src="/enzenem-generate.js?v=shared1"></script>
   
 <script>
 document.querySelectorAll('.vinyl-tabs .tab').forEach(btn=>{
@@ -1520,7 +1521,7 @@ document.querySelectorAll('.vinyl-tabs .tab').forEach(btn=>{
 <script src="style-picker.js?v=20261019"></script>
 
 
-<script src="i18n.js?v=studio1"></script>
+<script src="i18n.js?v=shared1"></script>
 
 <dialog id="song-finder" aria-labelledby="finder-title">
   <header><button type="button" class="finder-close">Bezárás ×</button></header>

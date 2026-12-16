@@ -82,9 +82,9 @@ form.addEventListener('submit', async (e) => {
   };
 
   const wheel = window.EnzWheel;
-  if (wheel && (!window.enzFullPrice || !wheel.attach(data,window.enzFullPrice()))) {
+  if (!wheel || !window.enzFullPrice || !wheel.attach(data,window.enzFullPrice())) {
     IN_FLIGHT = false;
-    showFeedback(wheel.spinning ? 'Várd meg a pörgetés végét.' : 'Ellenőrizd újra az árat. Fizetés nem indult.',false);
+    showFeedback(wheel?.spinning ? 'Várd meg a pörgetés végét.' : 'Ellenőrizd újra az árat. Fizetés nem indult.',false);
     return;
   }
   const submitBtn = form.querySelector('button[type=submit], [type=submit]');
@@ -105,6 +105,7 @@ if (res.expired || (data.wheelToken && data.quotedTotal !== res.total)) {
   showFeedback('A kedvezmény már nem érvényes. Fizetés nem indult. Ellenőrizd az árat!',false);
 } else if (res.payUrl) {
   showFeedback('Átirányítás a fizetési oldalra...', true);
+  if(data.wheelToken)window.EnzWheel.forget(data.wheelToken);
   window.location.href = res.payUrl;
 } else {
   showFeedback('Nem sikerült elindítani a fizetést.', false);

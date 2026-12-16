@@ -451,10 +451,28 @@ document.addEventListener('DOMContentLoaded', () => {
 
   window.enzFullPrice = () => (basePrices[pkgSel.value] || 0) + Number(hiddenExtra.value || 0);
   window.addEventListener('wheel-change', updatePriceLabel);
+  new MutationObserver(updatePriceLabel).observe(document.documentElement,{attributes:true,attributeFilter:['lang']});
   function updatePriceLabel() {
     const full = window.enzFullPrice();
     const wheel = window.EnzWheel;
     const total = wheel?.quote(full) ?? full;
+    const en=document.documentElement.lang==='en';
+    const discount=wheel?.percent?' (−'+wheel.percent+'%)':'';
+    const top=document.getElementById('wheelTop');
+    if(top)top.textContent=discount?(en?'With discount · ':'Kedvezménnyel · ')+formatFt(total)+discount:'';
+    const show=n=>formatFt(wheel?.quote(n)??n)+discount;
+    const amounts=[7500,15000,25000];
+    const campaign=document.querySelector('.christmas-campaign-prices');
+    if(campaign)campaign.textContent=['MP3','MP4','WAV'].map((name,i)=>name+' · '+formatFt(wheel?.quote(amounts[i])??amounts[i])).join('  /  ')+discount;
+    document.querySelectorAll('#pricing .package .new-price').forEach((el,i)=>{if(amounts[i])el.textContent=show(amounts[i]);});
+    const tags=document.querySelectorAll('#songCompare .choices b');
+    if(tags.length===2){
+      tags[0].textContent=show(3500);
+      tags[1].textContent=(en?'From ':'')+formatFt(wheel?.quote(7500)??7500)+(en?'':'-tól')+discount;
+    }
+    for(const option of pkgSel.options){
+      if(basePrices[option.value])option.textContent=({basic:'MP3',video:'MP4',premium:'WAV'})[option.value]+' – '+show(basePrices[option.value]);
+    }
     const banner = document.getElementById('wheel-saving');
     if (banner) {
       banner.hidden = !wheel?.percent && !wheel?.expired;

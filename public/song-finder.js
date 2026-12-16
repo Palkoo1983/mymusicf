@@ -41,7 +41,7 @@
     body.append(button);
     return button;
   }
-  let draw, wheelOpen = false, spinning = false, spent = false, failed = false, epoch = 0, timer;
+  let draw=window.EnzWheel.current, wheelOpen = false, spinning = false, spent = false, failed = false, epoch = 0;
   const sectors = [20,5,5,5,10,5,5,5,10,5,5,5];
   const record = document.getElementById('record-wheel');
   const shortcut = document.getElementById('record-finder');
@@ -53,7 +53,7 @@
     const label = draw ? (en ? 'Your discount: ' : 'Kedvezményed: ') + draw.percent + '%' :
       spent ? (en ? 'Spin ended' : 'Pörgetés lezárult') :
       spinning ? (en ? 'Spinning…' : 'Forog a kerék…') :
-      (en ? 'Premium · Spin for 5–20% off' : 'Prémium · Pörgess 5–20%-ért!');
+      (en ? 'Spin for 5–20% off' : 'Pörgess 5–20%-ért!');
     record.querySelector('#record-offer').textContent = label;
     record.title = draw ? validText(en) : (en ? 'Discount wheel' : 'Kedvezménykerék');
   }
@@ -63,41 +63,20 @@
   };
   function validText(en) {
     const until = new Date(draw.until).toLocaleTimeString(en ? 'en-GB' : 'hu-HU',{hour:'2-digit',minute:'2-digit'});
-    return en ? 'Until ' + until + ' on this page only. Leaving or reloading cancels it.' :
-      'Érvényes ' + until + '-ig ezen az oldalon. Kilépéskor vagy frissítéskor elvész.';
+    return en ? 'Studio and Premium · valid until '+until : 'Stúdió és Prémium · érvényes '+until+'-ig';
   }
-  function forget() {
-    ++epoch;
-    clearTimeout(timer);
-    if (draw) {
-      const form = new URLSearchParams({token:draw.token});
-      navigator.sendBeacon?.('/api/wheel/leave',form);
-    }
-    spent ||= !!draw || spinning;
-    draw = null;
-    spinning = wheelOpen = false;
-    change();
-    if (box.open) render();
-  }
-  window.addEventListener('pagehide', forget);
-  window.addEventListener('pageshow', event => { if (event.persisted) forget(); });
-  window.EnzWheel = {
-    get percent(){ return draw?.percent || 0; },
-    get expired(){return spent && !draw;},
-    get spinning(){ return spinning; },
-    quote(total) { return Math.round(total * (100 - (draw?.percent || 0))/100); },
-    attach(data, total) {
-      if (spinning || (draw && draw.until <= Date.now())) { if (draw) forget(); return false; }
-      if (draw) Object.assign(data,{wheelToken:draw.token,quotedTotal:this.quote(total)});
-      return true;
-    },
-    forget
-  };
+  function forget(){window.EnzWheel.forget();}
+  window.addEventListener('wheel-change',()=>{
+    draw=window.EnzWheel.current;
+    spent=!!draw;
+    syncRecord();
+    if(box.open&&!spinning)render();
+  });
   async function startSpin(){
     wheelOpen = true;
     if (draw || spinning || spent) return showStep();
     const id = ++epoch, start = Date.now();
-    spinning = true; failed = false;
+    window.EnzWheel.spinning=spinning = true; failed = false;
     syncRecord();
     showStep();
     try {
@@ -106,6 +85,7 @@
       const result = await r.json();
       if (sectors[result.index] !== result.percent || !result.token) throw Error();
       if (id !== epoch) return;
+      window.EnzWheel.save({...result,until:start+result.ttl});
       const disk = body.querySelector('.spin-disk');
       if (disk?.animate && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
         const angle = 1800 - 30*result.index;
@@ -114,13 +94,11 @@
         await motion.finished.catch(()=>{});
       }
       if (id !== epoch) return;
-      draw = {...result,until:start+result.ttl};
-      spent = true;
-      timer = setTimeout(forget,Math.max(0,draw.until-Date.now()));
+      draw=window.EnzWheel.current;
     } catch { if (id === epoch) failed = true; }
     finally {
       if (id === epoch) {
-        spinning = false;
+        window.EnzWheel.spinning=spinning = false;
         change();
         if (box.open && (wheelOpen || group<0)) showStep();
       }
@@ -141,8 +119,10 @@
     wrap.append(disk);body.append(wrap);
     if (draw){
       body.append(element('small', validText(en)));
-      const buy = element('a', en ? 'Order with discount' : 'Megrendelem kedvezménnyel');
+      const buy = element('a', en ? 'Premium with discount' : 'Prémium kedvezménnyel');
       buy.className='bundle-cta';buy.href='#order';buy.onclick=()=>box.close();body.append(buy);
+      const studio=element('a',en?'Studio with discount':'Stúdió kedvezménnyel');
+      studio.className='bundle-cta';studio.href='/azonnali?lang='+(en?'en':'hu');body.append(studio);
     }
     if (!spinning) action(en ? 'Choose a song' : 'Dalt választok',()=>{wheelOpen=false;showStep();});
   }
@@ -160,12 +140,12 @@
     if (group < 0) {
       const offer = action(draw ? (en ? 'Your discount: ' : 'Kedvezményed: ') + draw.percent + '%' :
         spent ? (en ? 'Spin ended' : 'A pörgetés lezárult') :
-        (en ? 'Premium · Spin for 5–20% off' : 'Pörgess 5–20% kedvezményért!'), startSpin);
+        (en ? 'Spin for 5–20% off' : 'Pörgess 5–20% kedvezményért!'), startSpin);
       offer.className = 'spin-offer';
       offer.disabled = spent && !draw;
       const terms = element('small', draw ? validText(en) : spent ? (en ? 'This spin has expired.' : 'Ez a kedvezmény már nem érvényes.') : en ?
-        'One spin per visit. 9 × 5%, 2 × 10%, 1 × 20%. Applies only to Premium song orders for up to 30 minutes. Leaving or reloading cancels it.' :
-        'Látogatásonként egy pörgetés. 9 × 5%, 2 × 10%, 1 × 20%. Csak a Prémium dalrendelés teljes árára érvényes legfeljebb 30 percig. Kilépéskor vagy frissítéskor elvész.');
+        'One spin per visit. 9 × 5%, 2 × 10%, 1 × 20%. Valid for one Studio or Premium checkout within 30 minutes, even after reloading.' :
+        'Látogatásonként egy pörgetés. 9 × 5%, 2 × 10%, 1 × 20%. Stúdió vagy Prémium rendelésre, egyszer, 30 percen belül. Frissítés után is megmarad.');
       terms.className = 'spin-terms';
       body.append(terms);
       heading.textContent = en ? 'Who would you give a song to?' : 'Kinek adnál egy dalt?';
@@ -268,7 +248,7 @@
     if (box.open) render();
     else opener.textContent = locale() ? 'Find a gift song' : 'Dalajánló megnyitása';
   }).observe(document.documentElement, { attributes: true, attributeFilter: ['lang'] });
-  if (!location.hash && !location.search) openFinder();
-  else if (!location.hash && !new URLSearchParams(location.search).has('s') &&
+  if (!location.hash && !location.search&&!draw) openFinder();
+  else if (!draw&&!location.hash && !new URLSearchParams(location.search).has('s') &&
     Array.from(new URLSearchParams(location.search).keys()).every(key => /^(utm_|fbclid$|gclid$|ttclid$)/.test(key))) openFinder();
 })();

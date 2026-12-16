@@ -1,3 +1,6 @@
+import {readFileSync} from 'node:fs';
+import {englishTemplate} from './studioEnglish.js';
+import {studioPrice,checkoutAmount,reserve,sectors} from './wheel.js';
 import {lyricBudget} from './lyricBudget.js';
 import {lyricsPDF} from './songDocuments.js';
 import {randomBytes} from 'node:crypto';
@@ -5,27 +8,31 @@ import {streamAudio} from './studioApi.js';
 import {records,dataRoot} from './orders.js';
 import {provider,writeLyrics} from './instantApi.js';
 
-export const price=3500;
+export const price=studioPrice;
+function validPrice(row){
+  const percent=row.percent??0;
+  return (percent===0||sectors.includes(percent))&&row.amount===checkoutAmount({package:'instant'},percent);
+}
 const day=86400000;
 function deadline(row){return (row.downloadStart||row.paidAt)+14*day;}
 function eligible(row){
   return row?.state==='retryable'&&row.transactionId&&row.paidAt&&row.song?.title&&
-    row.amount===price&&row.retryKey&&(row.files?.length||0)<2;
+    validPrice(row)&&row.retryKey&&(row.files?.length||0)<2;
 }
 export function checkout(song,live){
   if(!live) throw Error('disabled');
-  return {total:price,percent:0,commit(){},release(){}};
+  return reserve(song);
 }
 
 export function engine(db,api,verify,notify,now=Date.now){
   const active=new Set();
-  function create(id,song,budgetRef){
+  function create(id,song,budgetRef,percent=0){
     if(db.read(id)) throw Error('duplicate');
-    return db.put({id,song,budgetRef,token:randomBytes(32).toString('hex'),state:'waiting',amount:price,created:now()});
+    return db.put({id,song,budgetRef,token:randomBytes(32).toString('hex'),state:'waiting',amount:checkoutAmount({package:'instant'},percent),percent,created:now()});
   }
   async function paid(id,transactionId){
     const row=db.read(id);
-    if(!row||row.amount!==price||!/^([\da-f]{8}-)([\da-f]{4}-){3}[\da-f]{12}$/i.test(transactionId))return false;
+    if(!row||!validPrice(row)||!/^([\da-f]{8}-)([\da-f]{4}-){3}[\da-f]{12}$/i.test(transactionId))return false;
     if(row.state!=='waiting')return row.transactionId===transactionId;
     const verified=await verify({orderCode:id,transactionId,expectedAmount:row.amount});
     if(!verified.ok)return false;
@@ -158,7 +165,8 @@ export function registerInstant(app,{verify,notify,limit,ip,env=process.env,apiO
   const preview=env.INSTANT_MODE==='preview';
   app.get('/api/instant/config',(_,res)=>res.set('Cache-Control','no-store').json({live,preview,price}));
   if(!live&&!preview)return {};
-  app.get('/azonnali',(_,res)=>res.set({'Cache-Control':'private, no-store','X-Frame-Options':'DENY','Content-Security-Policy':"default-src 'self'; style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline'; media-src 'self' blob:; frame-ancestors 'none'; base-uri 'none'",'X-Robots-Tag':'noindex','Referrer-Policy':'no-referrer'}).sendFile('instant.html',{root:process.cwd()}));
+  const hu=readFileSync(new URL('./instant.html',import.meta.url),'utf8'),en=englishTemplate(hu);
+  app.get('/azonnali',(req,res)=>res.set({'Cache-Control':'private, no-store','X-Frame-Options':'DENY','Content-Security-Policy':"default-src 'self'; style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline'; media-src 'self' blob:; frame-ancestors 'none'; base-uri 'none'",'X-Robots-Tag':'noindex','Referrer-Policy':'no-referrer'}).type('html').send(req.query.lang==='en'?en:hu));
   if(!live)return {};
   if((!env.INSTANT_VIVA_KEY&&!(env.INSTANT_MODE==='live-recovery'&&['VIVA_API_URL','VIVA_TOKEN_URL','VIVA_CLIENT_ID','VIVA_CLIENT_SECRET','VIVA_SOURCE_CODE'].every(k=>env[k])))||!env.OPENAI_API_KEY||!env.SUNO_API_KEY)
     throw Error('Missing instant service configuration');
@@ -265,6 +273,6 @@ export function registerInstant(app,{verify,notify,limit,ip,env=process.env,apiO
       await streamAudio(row.files[req.params.file],res);
     }catch{if(!res.headersSent)res.sendStatus(503);else res.destroy();}
   });
-  return {live,accept,has:id=>!!db.read(id),create(id,song,req){const row=jobs.create(id,song,budget.reference(req));queue.add(id);return id+'.'+row.token;}};
+  return {live,accept,language:id=>db.read(id)?.song?.ui_language==='en'?'en':'hu',has:id=>!!db.read(id),create(id,song,req,percent){const row=jobs.create(id,song,budget.reference(req),percent);queue.add(id);return id+'.'+row.token;}};
 }
 

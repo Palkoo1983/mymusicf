@@ -25,8 +25,9 @@ export function normalizeInstant(input){
      input.consent!==true || input.approved!==true ||
      !/^[^\s@<>]+@[^\s@<>]+\.[^\s@<>]+$/.test(input.email)) throw Error('order');
   return {
-    package:'instant', buyer:field(input.buyer,100), address:field(input.address,180), email:field(input.email,254), title:field(input.title,80),
+    package:'instant', ui_language:input.ui_language==='en'?'en':'hu',
+    ...(input.wheelToken!==undefined?{wheelToken:input.wheelToken,quotedTotal:input.quotedTotal}:{}),buyer:field(input.buyer,100), address:field(input.address,180), email:field(input.email,254), title:field(input.title,80),
     styles:field(input.styles,500),vocal:input.vocal,consent:true,approved:true,
-    lyrics:input.vocal==='instrumental'?'':field(normalizeLyrics(field(input.lyrics,5000)),5000)
+    lyrics:input.vocal==='instrumental'?'':input.ui_language==='en'?field(input.lyrics,5000):field(normalizeLyrics(field(input.lyrics,5000)),5000)
   };
 }

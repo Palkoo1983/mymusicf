@@ -500,8 +500,10 @@
       translateTextNodes(document.body, lang);
       translateAttrs(document.body, lang);
       syncToggle(lang);
+      document.querySelectorAll('a[href^="/azonnali"]').forEach(a=>a.href='/azonnali?lang='+lang);
       document.querySelectorAll('a[href*="aszf.html"],a[href*="adatkezeles.html"]').forEach(a => {
         const href = a.getAttribute('href').split('#')[0];
+        if(a.closest('#songCompare')){a.href=href+'#studio'+(lang==='en'?'-en':'');return;}
         if (a.closest('#videoclips')) {
           const section = href.includes('aszf.html') ? 'videoclip-terms' : 'videoclip-privacy';
           a.setAttribute('href', href + '#' + section + (lang === 'en' ? '-en' : ''));

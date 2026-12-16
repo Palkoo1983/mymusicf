@@ -594,7 +594,7 @@ app.post("/api/payment/create", async (req, res) => {
     }
 
 
-    reservation.commit();
+
     const securedOrder = {
       ...data,
       __payment_order_code: orderCode,
@@ -604,12 +604,13 @@ app.post("/api/payment/create", async (req, res) => {
 
     // Rendelés adat elmentése (enz_ref + orderCode)
     let ticket;
-    if(automatic)ticket=instant.create(orderCode,data,req);
+    if(automatic)ticket=instant.create(orderCode,data,req,reservation.percent);
     else {
       storePendingOrder(enzRef, securedOrder);
       storePendingOrder(orderCode, securedOrder);
     }
 
+    reservation.commit();
     const payUrl = `https://www.vivapayments.com/web/checkout?ref=${orderCode}`;
 
     console.log("[VIVA PAY URL]", payUrl);
@@ -659,7 +660,7 @@ app.get("/api/payment/success", async (req, res) => {
       }catch{
         return res.status(503).type('html').send('<meta charset="utf-8"><h2>A fizetés ellenőrzése még nem sikerült.</h2><p>Ne fizess újra. Frissítsd ezt az oldalt egy perc múlva. Ha nem kapsz visszaigazolást, írj az info@enzenem.hu címre. Rendelésszám: '+orderCode+'</p>');
       }
-      return res.redirect('/azonnali?paid='+orderCode);
+      return res.redirect('/azonnali?paid='+orderCode+'&lang='+instant.language(orderCode));
     }
   }catch{return res.status(503).send('Az ellenőrzés átmenetileg nem elérhető.');}
 
