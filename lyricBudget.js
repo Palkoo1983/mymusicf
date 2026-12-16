@@ -10,7 +10,7 @@ export function lyricBudget(root,scope,write){
   const name='__Host-EnzDraft'+scope;
   const dir=path.join(root,'lyric-budget',scope);
   const file=id=>path.join(dir,id+'.json');
-  const pending=new Set();
+  const pending=new Map();
   function read(id){
     if(!valid(id))return null;
     try{
@@ -29,7 +29,8 @@ export function lyricBudget(root,scope,write){
       res.cookie(name,id,{httpOnly:true,secure:true,path:'/',sameSite:'lax',maxAge:30*86400000});
     }
     const row=read(id);
-    return {remaining:2-(row?.used||0),draft:row?.draft||id.slice(0,24),busy:pending.has(id)};
+    const draft=row?.draft||id.slice(0,24);
+    return {remaining:2-(row?.used||0),draft,busy:pending.get(id)===draft};
   }
   function reference(req){
     const id=req&&browser(req);
@@ -41,11 +42,17 @@ export function lyricBudget(root,scope,write){
     if((row?.draft||ref.id.slice(0,24))!==ref.draft)return;
     save(file(ref.id),{draft:key(),used:0,start:Date.now()});
   }
+  function restart(req,res){
+    const ref=reference(req);
+    if(!ref||req.body?.draft!==ref.draft)return res.status(409).json(info(req,res));
+    complete(ref);
+    return res.json(info(req,res));
+  }
   async function generate(req,res){
     const id=browser(req),status=info(req,res);
     if(!id||status.draft!==req.body?.draft)return res.status(409).json(status);
     if(!status.remaining||status.busy)return res.status(429).json(status);
-    pending.add(id);
+    pending.set(id,status.draft);
     try{
       const row=read(id)||{draft:status.draft,used:0,start:Date.now()};
       const lyrics=await write(req.body);
@@ -53,8 +60,12 @@ export function lyricBudget(root,scope,write){
       row.used++;
       save(file(id),row);
       return res.json({lyrics,remaining:2-row.used,draft:row.draft});
-    }catch{return res.status(502).json({error:'unavailable'});}
-    finally{pending.delete(id);}
+    }catch(error){
+      const reason=String(error?.message||'');
+      console.warn('[lyrics] failed',scope,/^(openai-\d{3}|lyrics_length|lyrics|field)$/.test(reason)?reason:'unavailable');
+      return res.status(502).json({error:'unavailable'});
+    }
+    finally{if(pending.get(id)===status.draft)pending.delete(id);}
   }
   const clean=setInterval(()=>{
     try{
@@ -65,5 +76,5 @@ export function lyricBudget(root,scope,write){
     }catch{console.warn('[lyrics] cleanup pending');}
   },86400000);
   clean.unref();
-  return {generate,info,reference,complete};
+  return {generate,restart,info,reference,complete};
 }

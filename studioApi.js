@@ -46,10 +46,16 @@ export async function writeLyrics(input, env=process.env, request=fetch,attempts
       headers:{Authorization:'Bearer '+env.OPENAI_API_KEY,'Content-Type':'application/json'},
       body:JSON.stringify({model:env.OPENAI_MODEL||'gpt-4.1-mini',max_completion_tokens:3200,messages})
     });
-    if(!response.ok)throw Error('openai-'+response.status);
+    if(!response.ok){
+      if(attempt+1<attempts&&[500,502,503,504].includes(response.status))continue;
+      throw Error('openai-'+response.status);
+    }
     const choice=(await response.json()).choices?.[0];
     const draft=normalizeLyrics(choice?.message?.content?.trim()||'');
-    if(!draft)throw Error('lyrics');
+    if(!draft){
+      if(attempt+1<attempts&&choice?.finish_reason==='stop')continue;
+      throw Error('lyrics');
+    }
     if(choice.finish_reason==='stop'&&draft.length>=2000&&draft.length<=3000&&(!duet||validDuet(draft)))return draft;
     messages.push({role:'assistant',content:draft},{role:'user',content:'Az előző változat '+draft.length+' karakter lett. '+(duet?'Ellenőrizd az A, B és A+B szakaszcímeket is. ':'')+'Dolgozd át 2400 karakter körülire. A teljes, befejezett dalt írd ki, magyarázat nélkül.'});
   }
@@ -208,9 +214,10 @@ export function registerStudio(app,env=process.env,send){
     if(req.method==='POST'&&(req.get('Origin')!==origin||!req.is('application/json')))return res.sendStatus(403);
     next();
   });
-  const budget=lyricBudget(dataRoot(env),'Owner',body=>writeLyrics(body,env,fetch,1));
+  const budget=lyricBudget(dataRoot(env),'Owner',body=>writeLyrics(body,env,fetch,2));
   app.get('/dalproba/budget',wrap((req,res)=>res.json(budget.info(req,res))));
   app.get('/dalproba',(_,res)=>res.sendFile('studio.html',{root:process.cwd()}));
+  app.post('/dalproba/budget/restart',wrap(budget.restart));
   app.post('/dalproba/lyrics',wrap(budget.generate));
   app.post('/dalproba/generate',wrap((req,res)=>{
     const id=jobs.submit(req.body.id,songInput(req.body));

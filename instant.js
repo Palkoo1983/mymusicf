@@ -155,7 +155,7 @@ export function registerInstant(app,{verify,notify,limit,ip,env=process.env,apiO
   if(!env.INSTANT_VIVA_KEY||!env.OPENAI_API_KEY||!env.SUNO_API_KEY)
     throw Error('Missing instant service configuration');
   const db=records(dataRoot(env)), api=apiOverride||provider(env), jobs=engine(db,api,verify,notify);
-  const budget=lyricBudget(dataRoot(env),'Customer',body=>writeLyrics(body,env,fetch,1));
+  const budget=lyricBudget(dataRoot(env),'Customer',body=>writeLyrics(body,env,fetch,2));
   app.get('/api/instant/budget',(req,res)=>res.set('Cache-Control','private, no-store').json(budget.info(req,res)));
   const run=id=>jobs.tick(id).catch(()=>console.error('[instant] storage error',id));
   // One worker per service. Recover paid jobs and unfinished deliveries on startup.
@@ -217,6 +217,11 @@ export function registerInstant(app,{verify,notify,limit,ip,env=process.env,apiO
     queue.add(id);
     res.status(202).json({accepted:true});
     void run(id);
+  });
+  app.post('/api/instant/budget/restart',(req,res)=>{
+    if(!req.is('application/json'))return res.sendStatus(415);
+    if(!limit('draft-reset:'+ip(req),60000,20))return res.sendStatus(429);
+    try{res.set('Cache-Control','no-store');return budget.restart(req,res);}catch{return res.sendStatus(503);}
   });
   app.post('/api/instant/lyrics',async(req,res)=>{
     if(!req.is('application/json')||!limit('lyrics:'+ip(req),3600000,6)||!limit('lyrics-all',3600000,120))return res.sendStatus(429);

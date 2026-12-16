@@ -101,6 +101,7 @@ progress::-moz-progress-bar{background:var(--metal)}
 <main>
 <header><a href="https://enzenem.hu/"><i class="disc" aria-hidden="true"></i><span>EnZenem <em>Stúdió</em></span></a><span id="badge">Próbanézet · nincs fizetés</span></header>
 <button type="button" class="secondary" id="restart">＋ Új dal az elejétől</button>
+<small id="resetNotice" role="status" hidden></small>
 <aside id="result" hidden aria-live="polite"></aside>
 <form id="studio" hidden novalidate>
 <div class="track"><span>Alkosd meg a saját dalod</span><span id="step"></span></div>
@@ -220,7 +221,8 @@ const steps=[
 ];
 let choices=[],approvedSong=null;
 
-let budget=null,writing=false,versions=[];
+let budget=null,writing=false,versions=[],restarting=false;
+const staleMessage='Egy másik lapon már új dal indult. Mentsd el, amit meg szeretnél tartani, majd frissítsd az oldalt.';
 function paintBudget(){
   if(!budget)return;
   const left=budget.remaining;
@@ -246,29 +248,57 @@ async function syncBudget(){
     const response=await fetch('/api/instant/budget',{cache:'no-store'});
     if(!response.ok)return;
     const state=await response.json();
-    if(budget&&budget.draft!==state.draft)versions=[];
-    budget=state;paintBudget();
+    if(budget&&budget.draft!==state.draft)return false;
+    budget=state;paintBudget();return true;
   }catch{}
 }
 async function generateText(input){
-  await syncBudget();
+  if(await syncBudget()===false)throw Object.assign(Error(),{studioMessage:staleMessage});
+  if(budget?.busy)throw Object.assign(Error(),{studioMessage:'Már készül egy dalszöveg ehhez a dalhoz. Várd meg, amíg elkészül.'});
   if(!budget||!budget.remaining)throw Object.assign(Error(),{studioMessage:'A szövegírás most nem elérhető. A szövegedet tovább szerkesztheted.'});
   const response=await fetch('/api/instant/lyrics',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({...input,draft:budget.draft})});
   const result=await response.json().catch(()=>({}));
   if(!response.ok){
-    if(response.status===409||response.status===429)await syncBudget();
+    if(response.status===409)throw Object.assign(Error(),{studioMessage:staleMessage});
+    if(response.status===429)await syncBudget();
     throw Object.assign(Error(),{studioMessage:!budget.remaining?'A két szövegírási lehetőség elfogyott.':response.status===429?'Kérjük, próbáld meg később.':'A szöveg most nem készült el. Próbáld újra.'});
   }
+  if(restarting||!result.lyrics||result.draft!==budget.draft)throw Error('draft');
   budget={draft:result.draft,remaining:result.remaining};
   versions.push(result.lyrics);
   return result.lyrics;
 }
-function freshStart(){
-  if(writing)return;
-  if(!$('studio').hidden&&($('lyrics').value||$('brief').value)&&!confirm('Törlöd a félkész szöveget és a választásaidat? Az eddigi szövegírási lehetőségeid nem újulnak meg.'))return;
-  try{sessionStorage.removeItem('instantCards4');}catch{}
+async function freshStart(){
+  if(restarting)return;
+  const notice=$('resetNotice');
+  if(writing){notice.hidden=false;notice.textContent='Még készül a dalszöveg. Utána új dalt kezdhetsz.';return;}
+  if(!$('studio').hidden&&($('lyrics').value||$('brief').value)&&!confirm('Új dalt kezdesz? A mostani vázlatot töröljük. Az új dalhoz ismét két dalszöveget kérhetsz. A korábbi rendeléseid megmaradnak.'))return;
+  restarting=true;
+  $('restart').disabled=true;
+  notice.hidden=false;notice.textContent='Új dal előkészítése…';
+  try{
+    if(live){
+      let current=budget;
+      if(!current||$('studio').hidden){
+        const info=await fetch('/api/instant/budget',{cache:'no-store'});
+        if(!info.ok)throw Error();
+        current=await info.json();
+      }
+      const response=await fetch('/api/instant/budget/restart',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({draft:current.draft})});
+      if(!response.ok)throw Error(response.status===409?'stale':'reset');
+      const next=await response.json();
+      if(!next.draft||next.draft===current.draft||next.remaining!==2)throw Error();
+      budget=next;
+    }
+  }catch(e){
+    restarting=false;$('restart').disabled=false;
+    notice.textContent=e.message==='stale'?staleMessage:'Az újrakezdés nem sikerült. A vázlatod megmaradt. Próbáld újra.';
+    return;
+  }
+  versions=[];choices=[];step=0;approvedSong=null;
   $('studio').reset();
   for(const key of ['title','brief','lyrics'])$(key).value='';
+  try{sessionStorage.removeItem('instantCards4');}catch{}
   location.replace(location.pathname+'?uj=1');
 }
 $('restart').onclick=freshStart;
@@ -379,6 +409,7 @@ async function post(path,body){
   return res.json();
 }
 $('write').onclick=async()=>{
+  if(writing||restarting)return;
   if(live&&!['title','brief'].every(id=>$(id).value.trim()))return $('hint').textContent='Add meg a címet, a stílust és a történetet is.';
   if($('lyrics').value&&!confirm('Lecseréljük az eddigi dalszöveget?'))return;
   writing=true;paintBudget();$('next').disabled=$('write').disabled=true;
@@ -394,10 +425,11 @@ $('write').onclick=async()=>{
     $('lyrics').dispatchEvent(new Event('input',{bubbles:true}));
     $('hint').textContent=live?'Elkészült, szabadon átírhatod.':'A „Hazavár a fény” mintaszövegét látod. Szabadon átírhatod.';
     $('lyrics').focus();
-  }catch(e){$('hint').textContent=e.studioMessage||'A dalszöveg most nem készült el. Kérjük, próbáld újra.';}finally{writing=false;for(const el of $('studio').elements)el.disabled=false;paintBudget();update();}
+  }catch(e){$('hint').textContent=e.studioMessage||'A dalszöveg most nem készült el. Kérjük, próbáld újra.';}finally{$('resetNotice').hidden=true;writing=false;for(const el of $('studio').elements)el.disabled=false;paintBudget();update();}
 };
 $('studio').onsubmit=async e=>{
   e.preventDefault();
+  if(restarting)return;
   if(applyNumbers())return $('note').textContent='Olvasd át a betűvel kiírt számokat, majd hagyd jóvá újra a szöveget.';
   if(!approvedSong&&!instrumental()&&!window.normalizeLyrics&&/\d/.test($('lyrics').value.replace(/\[[^\]\n]*\]/g,'')))return $('note').textContent='A számok átalakítása most nem érhető el. Írd ki őket betűvel, vagy frissítsd az oldalt.';
   if(step!==5||!$('studio').reportValidity())return;

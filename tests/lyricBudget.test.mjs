@@ -83,11 +83,24 @@ for(const name of ['instant','studio'])test(name+' restarts blank and keeps prev
  const element=()=>({value:'',children:[],classList:{add(){},remove(){}},reset(){},focus(){},setAttribute(){},replaceChildren(){this.children=[]},append(...a){this.children.push(...a)}});
  const ctx={document:{getElementById:id=>nodes[id]??=element(),createElement:element},window:{addEventListener(){},history:{replaceState(){}},scrollTo(){}},location:{replace(v){this.next=v},pathname:'/st',search:'?uj=1',hash:''},URLSearchParams,confirm:()=>true,localStorage:storage,sessionStorage:{getItem:k=>drafts.get(k),setItem:(k,v)=>drafts.set(k,v),removeItem:k=>drafts.delete(k)},fetch:async path=>({ok:true,json:async()=>path.endsWith('config')?{live:true}:path.endsWith('history')?[]:{remaining:2,draft:'test'}})};
  vm.runInNewContext(script,ctx);
- vm.runInContext("step=5;choices=[1,1,1,1,1];$('lyrics').value='old';$('title').value='old';$('brief').value='old';update();$('studio').hidden=true;freshStart()",ctx);
+ let resets=0;
+ ctx.fetch=async(path,opts)=>({ok:true,json:async()=>{
+   if(path.endsWith('/restart')){
+     assert.equal(opts.method,'POST');assert.equal(JSON.parse(opts.body).draft,'old');
+     resets++;return {draft:'new',remaining:2};
+   }
+   if(path.endsWith('config'))return {live:true};
+   if(path.endsWith('history'))return [];
+   return resets?{draft:'new',remaining:2}:{draft:'old',remaining:1};
+ }});
+ if(name==='instant')vm.runInContext("live=true",ctx);
+ await vm.runInContext("step=5;choices=[1,1,1,1,1];$('lyrics').value='old';$('title').value='old';$('brief').value='old';update();$('studio').hidden=true;freshStart()",ctx);
+ assert.equal(resets,1);
+ assert.equal(vm.runInContext('budget.remaining',ctx),2);
  assert.equal(ctx.location.next,'/st?uj=1');
  assert.equal(drafts.size,0);
  assert.equal(storage['instant-1234567890123456'],'ticket');
- vm.runInContext('step=0;choices=[]',ctx);
+ vm.runInContext('restarting=false;step=0;choices=[]',ctx);
  await ctx.init();
  for(const key of ['lyrics','title','brief'])assert.equal(nodes[key].value,'');
  assert.equal(nodes.step.textContent,'1 / 6');
@@ -95,4 +108,59 @@ for(const name of ['instant','studio'])test(name+' restarts blank and keeps prev
  assert.equal(nodes.write.hidden,true);assert.equal(nodes.versions.children.length,2);
  nodes.versions.children[0].onclick();assert.equal(nodes.lyrics.value,'első');
  assert.ok(!nodes.next?.disabled);
+ vm.runInContext("budget={draft:'old',remaining:0};$('studio').hidden=false",ctx);
+ ctx.fetch=async()=>({ok:false,status:503});
+ ctx.location.next=null;
+ await nodes.restart.onclick();
+ assert.equal(ctx.location.next,null);
+ assert.equal(nodes.lyrics.value,'első');
+ assert.equal(nodes.restart.disabled,false);
+ ctx.fetch=async()=>({ok:true,json:async()=>({draft:'fresh',remaining:2})});
+ await nodes.restart.onclick();
+ assert.equal(ctx.location.next,'/st?uj=1');
+ assert.equal(nodes.lyrics.value,'');
+ assert.equal(vm.runInContext('versions.length',ctx),0);
+ assert.equal(vm.runInContext('budget.remaining',ctx),2);
+});
+
+for(const scope of ['Owner','Customer'])test(scope+' explicit restart renews both slots without stale writes',async t=>{
+ const {root,req,res}=setup(t);
+ let release;
+ const b=lyricBudget(root,scope,async body=>body.slow?new Promise(r=>release=r):'ok');
+ const old=b.info(req,res).draft;
+ req.body={draft:old};
+ await b.generate(req,res);
+ assert.equal(res.value.remaining,1);
+ const ref=b.reference(req);
+ const stale=Object.create(res);
+ const task=b.generate({...req,body:{draft:old,slow:true}},stale);
+ b.restart(req,res);
+ const fresh=res.value.draft;
+ assert.notEqual(fresh,old);assert.equal(res.value.remaining,2);assert.equal(res.value.busy,false);
+ const replay=Object.create(res);
+ b.restart(req,replay);assert.equal(replay.code,409);
+ req.body={draft:fresh};
+ await b.generate(req,res);
+ release('late');await task;
+ assert.equal(stale.code,409);b.complete(ref);assert.equal(b.info(req,res).remaining,1);
+ await b.generate(req,res);assert.equal(res.value.remaining,0);
+ await b.generate(req,res);assert.equal(res.code,429);
+ b.restart(req,res);assert.equal(res.value.remaining,2);
+ assert.equal(lyricBudget(root,scope,async()=>{}).info(req,res).remaining,2);
+});
+import {writeLyrics} from '../studioApi.js';
+test('one automatic correction uses one slot and persistent failure uses none',async t=>{
+ const {root,req,res}=setup(t);
+ let count=0;
+ const b=lyricBudget(root,'Owner',body=>writeLyrics(body,{},async()=>{
+   count++;
+   if(count===1)return Response.json({choices:[{finish_reason:'stop',message:{content:'túl rövid'}}]});
+   if(count===2)return Response.json({choices:[{finish_reason:'stop',message:{content:'a'.repeat(2300)}}]});
+   return new Response('',{status:503});
+ },2));
+ req.body={draft:b.info(req,res).draft,brief:'Dal',styles:'pop',title:'Fény',vocal:'female'};
+ await b.generate(req,res);
+ assert.equal(count,2);assert.equal(res.value.remaining,1);
+ await b.generate(req,res);
+ assert.equal(res.code,502);assert.equal(count,4);assert.equal(b.info(req,res).remaining,1);
 });
