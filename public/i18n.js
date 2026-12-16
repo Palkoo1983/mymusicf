@@ -391,7 +391,7 @@
     if (!root || !root.querySelectorAll) return;
     const els = [root.nodeType === 1 ? root : null, ...root.querySelectorAll('*')].filter(Boolean);
     els.forEach(el => {
-      if (el.closest?.("#novabot, #videoclips") || SKIP_ATTR_TAGS.has(el.tagName)) return;
+      if (el.closest?.("#novabot, #videoclips, #record-wheel") || SKIP_ATTR_TAGS.has(el.tagName)) return;
       ATTRS.forEach(attr => {
         if (!el.hasAttribute(attr)) return;
         if (attr === 'placeholder' && el.matches && el.matches('#brief, textarea[name="brief"]') && el.getAttribute('data-enz-example-placeholder') === '1') return;

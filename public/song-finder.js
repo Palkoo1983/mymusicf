@@ -91,7 +91,8 @@
         const angle = 1800 - 30*result.index;
         const motion = disk.animate([{transform:'rotate(0deg)'},{transform:'rotate('+angle+'deg)'}],
           {duration:3350,easing:'cubic-bezier(.12,.65,.1,1)',fill:'forwards'});
-        await motion.finished.catch(()=>{});
+        // A hidden or detached dialog must not block checkout.
+        await Promise.race([motion.finished.catch(()=>{}),new Promise(resolve=>setTimeout(resolve,4000))]);
       }
       if (id !== epoch) return;
       draw=window.EnzWheel.current;
