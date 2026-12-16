@@ -249,6 +249,7 @@
     if (box.open) render();
     else opener.textContent = locale() ? 'Find a gift song' : 'Dalajánló megnyitása';
   }).observe(document.documentElement, { attributes: true, attributeFilter: ['lang'] });
+  if (window.history.state?.fromStudio) return;
   if (!location.hash && !location.search&&!draw) openFinder();
   else if (!draw&&!location.hash && !new URLSearchParams(location.search).has('s') &&
     Array.from(new URLSearchParams(location.search).keys()).every(key => /^(utm_|fbclid$|gclid$|ttclid$)/.test(key))) openFinder();

@@ -21,10 +21,10 @@
 
   // Keep the selected panel, but show the record menu on browser Back from Studio.
   window.addEventListener('pageshow', () => {
-    if (!history.state?.fromStudio) return;
-    const {fromStudio, ...state} = history.state;
+    if (!history.state?.fromStudio && location.hash !== '#menu') return;
+    const {fromStudio, ...state} = history.state || {};
     history.replaceState(state, '');
-    window.scrollTo({top:0,left:0,behavior:'instant'});
+    document.getElementById('menu')?.scrollIntoView({block:'start',behavior:'instant'});
   });
 })();
 
@@ -101,7 +101,7 @@ function initTabs() {
   // initial state
   const activePanel = panels.find(p => p.id === location.hash.slice(1)) || panels.find(p => p.classList.contains('active')) || panels[0];
   panels.forEach(p => (p.hidden = p !== activePanel));
-  if (activePanel) activate(activePanel.id, Boolean(location.hash) && !history.state?.fromStudio);
+  if (activePanel) activate(activePanel.id, Boolean(location.hash) && location.hash !== '#menu' && !history.state?.fromStudio);
 
   buttons.forEach(btn => {
   btn.addEventListener('click', (e) => {

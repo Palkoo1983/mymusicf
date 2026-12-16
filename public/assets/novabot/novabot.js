@@ -34,11 +34,11 @@
     }),button('stop',stop));panel.append(actions);
     launcher=el('button','novabot-avatar');launcher.type='button';launcher.setAttribute('aria-controls','nb-chat');launcher.setAttribute('aria-expanded','false');const img=el('img');img.src='/assets/novabot/novabot.png';img.alt='';launcher.append(img);launcher.addEventListener('click',()=>show(panel.hidden));
     // Deliberately no cookie/storage/timer: acknowledge anew on every page load.
-    const hint=el('aside','nb-hint');hint.hidden=false;hint.setAttribute('role','note');
+    const hint=el('aside','nb-hint');hint.hidden=Boolean(location.hash || window.history.state?.fromStudio);hint.setAttribute('role','note');
     const hintTitle=el('strong');hintTitle.dataset.nbCopy='hintTitle';
     const hintText=el('p');hintText.dataset.nbCopy='hint';
     hint.append(hintTitle,hintText,button('ack',()=>{hint.hidden=true;launcher.focus();}));
-    window.addEventListener('pageshow',event=>{if(event.persisted)hint.hidden=false;});
+    window.addEventListener('pageshow',event=>{if(event.persisted)hint.hidden=true;});
     root.append(hint,panel,launcher);document.body.append(root);refresh();clear();
     panel.addEventListener('keydown',e=>{if(e.key==='Escape'){e.preventDefault();show(false);}});
     new MutationObserver(()=>{if(language!==lang()){refresh();if(!history.length&&!busy)clear();}}).observe(document.documentElement,{attributes:true,attributeFilter:['lang']});
