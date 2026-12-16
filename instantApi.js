@@ -1,3 +1,4 @@
+import {voiceSpec} from './studioVoices.js';
 import {normalizeLyrics} from './public/hungarianLyrics.js';
 import {suno,streamAudio} from './studioApi.js';
 export {writeLyrics,musicBody} from './studioApi.js';
@@ -18,7 +19,9 @@ function field(value,max){
   return value.trim();
 }
 export function normalizeInstant(input){
-  if(!['male','female','instrumental'].includes(input.vocal) ||
+  voiceSpec(input.vocal);
+  if(input.vocal!=='instrumental'&&!String(input.lyrics||'').replace(/\[[^\]\n]*\]/g,'').trim())throw Error('field');
+  if(
      input.consent!==true || input.approved!==true ||
      !/^[^\s@<>]+@[^\s@<>]+\.[^\s@<>]+$/.test(input.email)) throw Error('order');
   return {

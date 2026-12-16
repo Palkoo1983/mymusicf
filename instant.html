@@ -90,6 +90,13 @@ progress::-moz-progress-bar{background:var(--metal)}
 #chips button{color:#edf4ff}
 @media(max-width:480px){header{gap:6px}#badge{font-size:11px;padding:4px 7px}.disc{width:36px}header a{gap:8px}.track{letter-spacing:0}.track span:last-child{flex:none}}
 @media(max-width:350px){header a{white-space:normal;line-height:1.15}}
+
+#parts{border-left:2px solid #aebdd3;padding:0 12px;margin:12px 0}
+#parts small{margin:4px 0 10px}
+#parts div{display:flex;flex-wrap:wrap;gap:8px}
+#parts button{flex:auto;width:auto;font-size:14px;padding:10px 12px}
+#voiceWarning{color:#dbe9ff}
+@media(min-width:671px){#options:has(>.pick:nth-child(8)){grid-template-columns:repeat(4,minmax(0,1fr))}}
 </style>
 <main>
 <header><a href="https://enzenem.hu/"><i class="disc" aria-hidden="true"></i><span>EnZenem <em>Stúdió</em></span></a><span id="badge">Próbanézet · nincs fizetés</span></header>
@@ -113,6 +120,11 @@ progress::-moz-progress-bar{background:var(--metal)}
 </div>
 <div id="words">
 <label for="lyrics">Dalszöveg · szabadon átírhatod</label>
+<div id="parts" hidden>
+<small>A női hang jele A, a férfié B. Az A+B részeket együtt éneklik. Jelöléshez állj a versszak első sorába, majd válassz szólamot.</small>
+<div><button type="button" class="secondary" id="partA">A · Női</button><button type="button" class="secondary" id="partB">B · Férfi</button><button type="button" class="secondary" id="partAB">A+B · Közös refrén</button></div>
+</div>
+<small id="voiceWarning" hidden>Duetthez tartozó jelölések maradtak a szövegben. Ellenőrizd a szögletes zárójelben lévő sorokat.</small>
 <textarea id="lyrics" rows="9" placeholder="Illeszd be ide a dalszövegedet…"></textarea>
 <small id="pronunciation" role="status" hidden style="color:var(--silver);margin:8px 0">A számokat betűvel írtuk ki. Nézd át a kiejtést, és javítsd, ha másképp énekelnéd.</small>
 <small id="counter"  role="status"></small></div>
@@ -165,7 +177,11 @@ const icons=[
 'M9 6a3 3 0 0 1 6 0v5a3 3 0 0 1-6 0ZM5 11a7 7 0 0 0 14 0M12 18V22M9 22H15',
 'M4 20 5 15 17 3 21 7 9 19ZM14 6 18 10M12 21H22',
 'M3 4Q8 2 12 6 16 2 21 4V20Q16 18 12 22 8 18 3 20ZM12 6V22',
-'M2 12H22M12 2V22M5 5 19 19M19 5 5 19'
+'M2 12H22M12 2V22M5 5 19 19M19 5 5 19',
+'M8 4a3 3 0 1 1-.01 0M2 20v-2a6 5 0 0 1 12 0v2M16 4a3 3 0 0 1 0 6M17 13q5 1 5 6',
+'M4 7H20V20H4ZM12 3V7M8 11V13M16 11V13M9 17H15M1 11V16M23 11V16',
+'M12 3a3 3 0 1 1-.01 0M5 6a2 2 0 1 1-.01 0M19 6a2 2 0 1 1-.01 0M6 21v-4a6 5 0 0 1 12 0v4M2 19v-3q0-3 3-3M22 19v-3q0-3-3-3',
+'M12 5a3 3 0 1 1-.01 0M2 6q10 18 20 0M8 14l-2 7h12l-2-7M12 1V2M5 2l1 2M19 2l-1 2'
 ];
 const steps=[
 ['Milyen dalt szeretnél?','Válassz egy témát. A részleteket később is megadhatod.',[
@@ -192,8 +208,13 @@ const steps=[
  ['Energikus','Táncra hív',6,'upbeat, energetic'],
  ['Nosztalgikus','Régi emlékeket idéz',10,'nostalgic, wistful'],
  ['Felemelő','Nagy ívű, reményteli',11,'uplifting, soaring chorus']]],
-['Hogyan szólaljon meg?','Válassz éneket, vagy készíts tisztán hangszeres zenét.',[
- ['Női ének','Női főhang',8,'female'],['Férfi ének','Férfi főhang',8,'male'],['Hangszeres','Ének nélkül',7,'instrumental']]],
+['Hogyan szólaljon meg?','Válassz énekhangot vagy hangszeres zenét. A kész dalban a hang és a szólamok elosztása eltérhet az elképzeléstől.',[
+ ['Női ének','Női főhang',8,'female'],['Férfi ének','Férfi főhang',8,'male'],['Hangszeres','Ének nélkül',7,'instrumental'],
+ ['Duett','Nő és férfi felváltva, közös refrénnel',12,'duet'],
+ ['Gyerekének','Tiszta, fiatal énekhang',4,'child'],
+ ['Gépi ének','Elektronikus, robotos hang',13,'robot'],
+ ['Kórusének','Többszólamú vegyes kar',14,'choir'],
+ ['Gospelkórus','Lendületes, felelgetős ének',15,'gospel choir']]],
 ['Honnan induljon a szöveg?','Mindkét esetben átírhatod a szöveget a véglegesítés előtt.',[
  ['Saját dalszöveg','Beillesztem, amit írtam',9,'own'],['A történetemből','Segítséget kérek az íráshoz',10,'story']]]
 ];
@@ -273,6 +294,17 @@ function applyNumbers(){
   update();
   return true;
 }
+function insertPart(role){
+  const area=$('lyrics'),value=area.value;
+  const start=value.slice(0,area.selectionStart).lastIndexOf('\n')+1;
+  const verse=1+value.slice(0,start).split('\n').filter(line=>line.startsWith('[Verse ')&&line.includes(role+' |')).length;
+  const tag=role==='AB'?'[Chorus A+B | Both Vocals | Rich Soulful Two-Part Harmony]':
+    role==='A'?'[Verse '+verse+'A | Female Solo | Warm Emotional Alto]':'[Verse '+verse+'B | Male Solo | Warm Soulful Baritone]';
+  const existing=value.slice(start).match(/^\[(?:Verse |Chorus )[^\]\n]+\|[^\]\n]+\](?:\n|$)/);
+  area.setRangeText(tag+'\n',start,start+(existing?.[0].length||0),'end');
+  area.focus();area.dispatchEvent(new Event('input',{bubbles:true}));
+}
+for(const role of ['A','B','AB'])$('part'+role).onclick=()=>insertPart(role);
 $('lyrics').onblur=applyNumbers;
 $('lyrics').oninput=e=>{
   if(e.inputType==='insertFromPaste'||e.inputType==='insertFromDrop')applyNumbers();
@@ -291,6 +323,7 @@ function showLength(){
   if(review)review.textContent='Két MP3 · kb. '+duration+' / dal';
 }
 function update(){
+  $('voiceWarning').hidden=chosen(3)?.[3]==='duet'||!/^\[.*\|\s*(?:Female Solo|Male Solo|Both Vocals)\s*\|/im.test($('lyrics').value);
   showLength();
   const tooLong=!instrumental()&&$('lyrics').value.trim().length>5000;
   $('counter').textContent=tooLong?'A teljes szöveg itt maradt. Kérjük, rövidítsd legfeljebb 5000 karakterre a folytatáshoz.':'';
@@ -318,6 +351,7 @@ function render(){
     paintBudget();
     $('story').hidden=inst||chosen(4)?.[3]!=='story';
     $('words').hidden=inst;
+    $('parts').hidden=chosen(3)?.[3]!=='duet';
     for(let i=0;i<(inst?4:5);i++){
       const chip=document.createElement('button');chip.type='button';
       chip.textContent=chosen(i)[0]+' ↗';chip.onclick=()=>{step=i;render();};$('chips').append(chip);
@@ -371,7 +405,7 @@ $('studio').onsubmit=async e=>{
     if(!$('approved').checked||writing)return;
     const {title,styles,vocal,lyrics}=data();
     const inst=vocal==='instrumental';
-    if(!title.trim()||(!inst&&!lyrics.trim()))return $('note').textContent='Add meg a címet és a dalszöveget.';
+    if(!title.trim()||(!inst&&!lyrics.replace(/\[[^\]\n]*\]/g,'').trim()))return $('note').textContent='Add meg a címet és a dalszöveget.';
     approvedSong={title:title.trim(),styles,vocal,lyrics:inst?'':lyrics.trim()};
     $('editor').hidden=true;
     $('checkout').hidden=false;
