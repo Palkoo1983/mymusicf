@@ -53,7 +53,7 @@
     const label = draw ? (en ? 'Your discount: ' : 'Kedvezményed: ') + draw.percent + '%' :
       spent ? (en ? 'Spin ended' : 'Pörgetés lezárult') :
       spinning ? (en ? 'Spinning…' : 'Forog a kerék…') :
-      (en ? 'Spin for 5–20% off' : 'Pörgess 5–20%-ért!');
+      (en ? 'Premium · Spin for 5–20% off' : 'Prémium · Pörgess 5–20%-ért!');
     record.querySelector('#record-offer').textContent = label;
     record.title = draw ? validText(en) : (en ? 'Discount wheel' : 'Kedvezménykerék');
   }
@@ -160,12 +160,12 @@
     if (group < 0) {
       const offer = action(draw ? (en ? 'Your discount: ' : 'Kedvezményed: ') + draw.percent + '%' :
         spent ? (en ? 'Spin ended' : 'A pörgetés lezárult') :
-        (en ? 'Spin for 5–20% off' : 'Pörgess 5–20% kedvezményért!'), startSpin);
+        (en ? 'Premium · Spin for 5–20% off' : 'Pörgess 5–20% kedvezményért!'), startSpin);
       offer.className = 'spin-offer';
       offer.disabled = spent && !draw;
       const terms = element('small', draw ? validText(en) : spent ? (en ? 'This spin has expired.' : 'Ez a kedvezmény már nem érvényes.') : en ?
-        'One spin per visit. 9 × 5%, 2 × 10%, 1 × 20%. Applies to the total for up to 30 minutes. Leaving or reloading cancels it.' :
-        'Látogatásonként egy pörgetés. 9 × 5%, 2 × 10%, 1 × 20%. A teljes összegre érvényes legfeljebb 30 percig. Kilépéskor vagy frissítéskor elvész.');
+        'One spin per visit. 9 × 5%, 2 × 10%, 1 × 20%. Applies only to Premium song orders for up to 30 minutes. Leaving or reloading cancels it.' :
+        'Látogatásonként egy pörgetés. 9 × 5%, 2 × 10%, 1 × 20%. Csak a Prémium dalrendelés teljes árára érvényes legfeljebb 30 percig. Kilépéskor vagy frissítéskor elvész.');
       terms.className = 'spin-terms';
       body.append(terms);
       heading.textContent = en ? 'Who would you give a song to?' : 'Kinek adnál egy dalt?';

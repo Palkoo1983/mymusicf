@@ -99,7 +99,7 @@ progress::-moz-progress-bar{background:var(--metal)}
 @media(min-width:671px){#options:has(>.pick:nth-child(8)){grid-template-columns:repeat(4,minmax(0,1fr))}}
 </style>
 <main>
-<header><a href="https://enzenem.hu/"><i class="disc" aria-hidden="true"></i><span>EnZenem <em>Stúdió</em></span></a><span id="badge">Próbanézet · nincs fizetés</span></header>
+<header><a href="https://enzenem.hu/"><i class="disc" aria-hidden="true"></i><span>EnZenem <em>Stúdió</em></span></a><span id="badge">Stúdió betöltése…</span></header>
 <button type="button" class="secondary" id="restart">＋ Új dal az elejétől</button>
 <small id="resetNotice" role="status" hidden></small>
 <aside id="result" hidden aria-live="polite"></aside>
@@ -678,6 +678,7 @@ async function init(){
     $('payInfo').textContent='Fizetés után e-mailben visszaigazoljuk a rendelésedet, és elküldjük a daloldalad személyes linkjét. A számlát külön e-mailben küldjük.';
     $('buy').textContent='Megrendelem és fizetek · 3 500 Ft';
   }else{
+    $('badge').textContent='Próbanézet · nincs fizetés';
     $('write').textContent='Mintaszöveg betöltése';
     $('hint').textContent='A bemutatóban egy teljes, előre megírt dalt tölthetsz be. A történetedből itt még nem készül új szöveg.';
   }

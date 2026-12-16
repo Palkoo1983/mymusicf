@@ -472,7 +472,7 @@ html body.gold-theme .topbar .brand #record-wheel img {
 #song-finder a { color: #ffe0a2; min-height: 44px; display: flex; align-items: center; }
 #song-finder a.bundle-cta { color: #18130a; justify-content: center; }
 </style>
-<script src="/song-finder.js?v=vinyl2" defer></script>
+<script src="/song-finder.js?v=studio3" defer></script>
 <style>
 .musical-premiere { box-sizing:border-box; width:min(100%, 68rem); margin:0 auto 1rem; padding:.9rem clamp(.9rem,3vw,2rem); display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:.7rem 1.4rem; border:1px solid #b89052; border-radius:14px; background:linear-gradient(110deg,#161725,#312438); color:#fff3dd; }
 .musical-premiere strong { display:block; font-size:clamp(1.05rem,2.4vw,1.35rem); }
@@ -483,7 +483,7 @@ html body.gold-theme .topbar .brand #record-wheel img {
 html:lang(en) .musical-premiere [lang="en"] { display:inline; }
 </style>
 <style>
-html:not([lang=en]) .ze,html[lang=en] .zh{display:none!important}
+html:not([lang=en]) body.gold-theme .vinyl-tabs #studioDisc+button.tab span.ze,html[lang=en] body.gold-theme .vinyl-tabs #studioDisc+button.tab span.zh,html:not([lang=en]) .ze,html[lang=en] .zh{display:none!important}
 #studioDisc{display:grid;place-items:center;flex:none;width:156px;aspect-ratio:1;border-radius:50%;border:2px solid #e6edf9;text-decoration:none;background:repeating-radial-gradient(circle,#fff2 0 1px,#020d224d 1px 3px),conic-gradient(from 28deg,#45536a,#f9fdff,#7a899d,#253246,#c8d7e8,#fff,#45536a);box-shadow:0 6px 24px #02071299,0 0 18px #bdd7ff40;transition:transform .2s}
 #studioDisc>div{box-sizing:border-box;display:grid;align-content:center;gap:4px;text-align:center;width:81%;aspect-ratio:1;border-radius:50%;background:linear-gradient(140deg,#f9fcff,#a6bad1 59%,#edf5ff);box-shadow:0 0 0 3px #16223a,0 0 0 4px #fff9;font:700 16px/1.08 system-ui;color:#12213a!important;text-shadow:none}
 #studioDisc small{font:600 11px/1.15 system-ui;color:inherit!important}
@@ -501,7 +501,7 @@ html body.gold-theme .vinyl-tabs #studioDisc,html body.gold-theme .vinyl-tabs #s
 #songCompare .choices a{display:flex;flex-direction:column;align-items:flex-start;gap:10px;border:1px solid #aebed5;border-radius:18px;padding:clamp(10px,2vw,26px);background:linear-gradient(125deg,#43566e,#172434 70%);text-decoration:none;font:500 clamp(13px,2vw,16px)/1.45 system-ui;color:#edf6ff!important;transition:transform .2s}
 #songCompare .choices a+a{color:#ffe1a0!important;border-color:#deb86c;background:linear-gradient(125deg,#694a22,#251c18 70%)}
 #songCompare .choices strong,#songCompare .choices b{font-size:clamp(17px,3vw,26px);line-height:1.15}
-#songCompare .choices b{margin-top:auto}#songCompare em{font-style:normal;text-decoration:underline;text-underline-offset:4px}#songCompare small{letter-spacing:.1em}
+#songCompare .choices b{margin-top:auto}#songCompare em{font-style:normal;font-size:clamp(12px,2vw,16px);min-height:2.9em;text-decoration:underline;text-underline-offset:4px}#songCompare small{letter-spacing:.1em}
 #songCompare table{table-layout:fixed;width:100%;margin:16px 0;border-spacing:0;background:#101b2a;border-radius:14px;overflow:hidden;font:500 clamp(12px,2.5vw,16px)/1.35 system-ui}
 #songCompare :is(th,td){border-bottom:1px solid #ffffff20;padding:12px clamp(4px,1vw,12px);text-align:center;hyphens:auto}
 #songCompare th:first-child{text-align:left;width:38%}#songCompare tr>:nth-child(2){color:#e2edff;background:#b9daff0c}#songCompare tr>:last-child{color:#ffdc91;background:#ffca500c}
@@ -647,7 +647,7 @@ function stopVideo(btn) {
 
 
     <section class="bundle-hero" aria-labelledby="bundle-title">
-      <p class="bundle-eyebrow">Minden csomagban benne van</p>
+      <p class="bundle-eyebrow"><span class="zh">Minden Prémium csomagban</span><span class="ze">Every Premium package</span></p>
       <h2 id="bundle-title">Két dal egy áráért + dalszöveg PDF-ben</h2>
       <p>Ugyanabból a történetből két külön zenei változatot készítünk. Mindkettőt megkapod a választott MP3, MP4 vagy WAV formátumban, a dalszöveget pedig PDF-ben. Válaszd a kedvencedet, vagy használd mindkettőt!</p>
       <div class="bundle-features">
@@ -866,7 +866,7 @@ function stopVideo(btn) {
     <section class="panel" id="pricing">
       <h2 class="gold-text">Árak &amp; Csomagok</h2><div id="songCompare">
 <div class="choices">
-<a href="/azonnali"><small><span class="zh">TE ALKOTSZ</span><span class="ze">CREATE IT YOURSELF</span></small><strong>EnZenem Stúdió</strong><span class="zh">Alkosd meg a saját dalod AI segítségével.</span><span class="ze">Create your own song with AI in Hungarian.</span><b>3 500 Ft</b><em><span class="zh">Belépek a Stúdióba</span><span class="ze">Open Studio</span> →</em></a>
+<a href="/azonnali"><small><span class="zh">TE ALKOTSZ</span><span class="ze">CREATE IT YOURSELF</span></small><strong>EnZenem Stúdió</strong><span class="zh">Alkosd meg a saját dalod AI segítségével.</span><span class="ze">Create your own song with AI in Hungarian.</span><b>3 500 Ft</b><em><span class="zh">Dalalkotás</span><span class="ze">Open Studio</span> →</em></a>
 <a href="#order" data-jump="order"><small><span class="zh">RÁNK BÍZOD</span><span class="ze">LEAVE IT TO US</span></small><strong><span class="zh">Prémium</span><span class="ze">Premium</span></strong><span class="zh">Egyedi dalkészítés, személyes odafigyeléssel.</span><span class="ze">A bespoke song with a personal touch.</span><b><span class="zh">7 500 Ft-tól</span><span class="ze">From 7 500 Ft</span></b><em><span class="zh">Megrendelem</span><span class="ze">Order now</span> →</em></a>
 </div>
 <table><thead><tr><th><span class="zh">Mit kapsz?</span><span class="ze">Included</span></th><th>Stúdió</th><th><span class="zh">Prémium</span><span class="ze">Premium</span></th></tr></thead><tbody><tr><th scope="row"><span class="zh">Két dalváltozat</span><span class="ze">Two versions</span></th><td><strong aria-hidden="true">✓</strong><span class="reader"><span class="zh">Igen</span><span class="ze">Yes</span></span></td><td><strong aria-hidden="true">✓</strong><span class="reader"><span class="zh">Igen</span><span class="ze">Yes</span></span></td></tr><tr><th scope="row"><span class="zh">Dalszöveg</span><span class="ze">Lyrics</span></th><td><span class="zh">Saját vagy AI</span><span class="ze">Your own or AI</span></td><td><span class="zh">Gyakorlott dalszövegíró</span><span class="ze">Experienced lyricist</span></td></tr><tr><th scope="row"><span class="zh">Zene</span><span class="ze">Music</span></th><td>AI</td><td><span class="zh">Alkotói csapat + AI</span><span class="ze">Creative team + AI</span></td></tr><tr><th scope="row"><span class="zh">Emberi ellenőrzés</span><span class="ze">Human review</span></th><td><strong aria-hidden="true">×</strong><span class="reader"><span class="zh">Nem</span><span class="ze">No</span></span></td><td><strong aria-hidden="true">✓</strong><span class="reader"><span class="zh">Igen</span><span class="ze">Yes</span></span></td></tr><tr><th scope="row">MP3</th><td><strong aria-hidden="true">✓</strong><span class="reader"><span class="zh">Igen</span><span class="ze">Yes</span></span></td><td><strong aria-hidden="true">✓</strong><span class="reader"><span class="zh">Igen</span><span class="ze">Yes</span></span></td></tr><tr><th scope="row"><span class="zh">Feliratos MP4</span><span class="ze">Lyric video · MP4</span></th><td><strong aria-hidden="true">×</strong><span class="reader"><span class="zh">Nem</span><span class="ze">No</span></span></td><td><strong aria-hidden="true">✓</strong><span class="reader"><span class="zh">Igen</span><span class="ze">Yes</span></span></td></tr><tr><th scope="row"><span class="zh">Stúdióminőségű WAV</span><span class="ze">Studio WAV</span></th><td><strong aria-hidden="true">×</strong><span class="reader"><span class="zh">Nem</span><span class="ze">No</span></span></td><td><strong aria-hidden="true">✓</strong><span class="reader"><span class="zh">Igen</span><span class="ze">Yes</span></span></td></tr><tr><th scope="row"><span class="zh">Dalszöveg PDF</span><span class="ze">Lyrics PDF</span></th><td><span class="zh">Egyszerű</span><span class="ze">Simple</span></td><td><span class="zh">Képeslap stílusú</span><span class="ze">Gift design</span></td></tr><tr><th scope="row"><span class="zh">Elkészítés</span><span class="ze">Delivery</span></th><td><span class="zh">Automatikus</span><span class="ze">Automatic</span></td><td><span class="zh">6 / 24 / 48 óra</span><span class="ze">6 / 24 / 48 h</span></td></tr><tr><th scope="row"><span class="zh">100% pénzvisszafizetési garancia¹</span><span class="ze">100% money-back guarantee¹</span></th><td><strong aria-hidden="true">×</strong><span class="reader"><span class="zh">Nem</span><span class="ze">No</span></span></td><td><strong aria-hidden="true">✓</strong><span class="reader"><span class="zh">Igen</span><span class="ze">Yes</span></span></td></tr></tbody></table>
