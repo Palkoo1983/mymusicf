@@ -9,10 +9,10 @@ test('same buyer details for studio and standard orders',()=>{
  assert.deepEqual(invoiceBuyer(standard),expected);
  assert.deepEqual(invoiceBuyer({package:'instant',buyer:name,address}),expected);
 });
-test('reject missing data and email substitutes before numbering',()=>{
+test('reject missing data and email substitutes before checkout',()=>{
  for(const bad of [{},{invoice_name:name},{invoice_name:'test@example.com',invoice_address:address},{invoice_name:name,invoice_address:'test@example.com'}])assert.throws(()=>invoiceBuyer(bad));
  const s=fs.readFileSync(new URL('../server.js',import.meta.url),'utf8');
- assert.match(s,/invoiceBuyer\(order\);\s*const invoiceNo/);
+ assert.doesNotMatch(s,/generateInvoicePDF|getAndIncrementInvoiceSeq|getNextInvoiceNumber/);
  assert.match(s,/invoiceBuyer\(data\)/);
  assert.doesNotMatch(s,/ÁFA tartalma 0%/i);
 });

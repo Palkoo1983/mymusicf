@@ -3,40 +3,40 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="referrer" content="no-referrer">
-<title>Azonnali dalgenerálás · EnZenem</title>
+<title>EnZenem Stúdió · Alkosd meg a saját dalod</title>
 <style>
 *{box-sizing:border-box}
-:root{color-scheme:dark;--gold:#eed28a;--line:#665333;--ink:#f6f0e4}
-body{margin:0;color:var(--ink);background:radial-gradient(ellipse at 50% 25%,#16436f 0%,#123254 43%,#0d1b2a 90%) fixed;font:16px/1.5 Poppins,"Segoe UI",sans-serif;min-height:100vh}
+:root{color-scheme:dark;--silver:#e4ebf6;--line:#586779;--ink:#f6f8fc}
+body{margin:0;color:var(--ink);background:radial-gradient(ellipse at 50% 25%,#374659 0%,#1c2838 43%,#0a111c 90%) fixed;font:16px/1.5 Poppins,"Segoe UI",sans-serif;min-height:100vh}
 main{width:min(880px,94%);margin:auto;padding:20px 0 46px}
 header,.row,.foot,.track{display:flex;justify-content:space-between;align-items:center;gap:12px}
-header{margin-bottom:20px}a,b{color:var(--gold);text-decoration:none}
+header{margin-bottom:20px}a,b{color:var(--silver);text-decoration:none}
 header a{display:flex;align-items:center;gap:12px;font-size:23px;font-weight:700;letter-spacing:-.7px}
-.disc{display:grid;place-items:center;width:56px;aspect-ratio:1;border-radius:50%;box-shadow:0 2px 6px #0009,inset 0 0 0 1px #bca56888;background:radial-gradient(circle,#111 4%,#eac56c 5%,#f6df9e 26%,transparent 27%),conic-gradient(#fff0 6%,#fff3 16%,#fff0 26% 56%,#fff3 66%,#fff0 76%),repeating-radial-gradient(#060606 0 2px,#242424 2px 3px)}
-#badge{font-size:13px;color:var(--gold);text-align:right}
-form,aside{border:1px solid #887242;background:linear-gradient(145deg,#29241b,#111 65%);border-radius:24px;padding:clamp(18px,4vw,40px);box-shadow:0 18px 56px #03080e66}
-.track{font-size:13px;color:var(--gold);font-weight:600;letter-spacing:.04em}
-progress{width:100%;height:5px;border:none;appearance:none;background:#433c2e;border-radius:9px;overflow:hidden}
-progress::-webkit-progress-bar{background:#433c2e}progress::-webkit-progress-value{background:var(--gold)}progress::-moz-progress-bar{background:var(--gold)}
+.disc{display:grid;place-items:center;width:56px;aspect-ratio:1;border-radius:50%;box-shadow:0 2px 6px #0009,inset 0 0 0 1px #d9e3f588;background:radial-gradient(circle,#111 4%,#8694a8 5%,#f3f6fa 26%,transparent 27%),conic-gradient(#fff0 6%,#fff3 16%,#fff0 26% 56%,#fff3 66%,#fff0 76%),repeating-radial-gradient(#060606 0 2px,#242424 2px 3px)}
+#badge{font-size:13px;color:var(--silver);text-align:right}
+form,aside{border:1px solid #8796aa;background:linear-gradient(145deg,#273343,#101721 75%);border-radius:24px;padding:clamp(18px,4vw,40px);box-shadow:0 18px 56px #03080e66}
+.track{font-size:13px;color:var(--silver);font-weight:600;letter-spacing:.04em}
+progress{width:100%;height:5px;border:none;appearance:none;background:#465265;border-radius:9px;overflow:hidden}
+progress::-webkit-progress-bar{background:#465265}progress::-webkit-progress-value{background:var(--silver)}progress::-moz-progress-bar{background:var(--silver)}
 h1{font-size:clamp(26px,4.7vw,41px);line-height:1.13;letter-spacing:-.03em;margin:24px 0 8px;outline:none}
-p,small{margin:8px 0 20px;color:#d4cbba}small{display:block;font-size:14px}
+p,small{margin:8px 0 20px;color:#c3cddc}small{display:block;font-size:14px}
 #options{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
-button,input,textarea{font:inherit;border:1px solid #81704b;border-radius:12px;padding:13px 15px;color:var(--ink);background:#090909;width:100%}
-button{cursor:pointer;background:var(--gold);color:#211a0b;font-weight:700;border-color:transparent}
+button,input,textarea{font:inherit;border:1px solid #697a90;border-radius:12px;padding:13px 15px;color:var(--ink);background:#0d141e;width:100%}
+button{cursor:pointer;background:var(--silver);color:#101928;font-weight:700;border-color:transparent}
 button:disabled{opacity:.55;cursor:wait}
-button.secondary{color:var(--gold);background:transparent;border-color:var(--line)}
-.pick{display:flex;flex-direction:column;align-items:flex-start;text-align:left;background:linear-gradient(145deg,#29251e,#161513);border:1px solid var(--line);color:var(--ink);padding:19px;min-height:138px;transition:background .16s,border-color .16s,transform .16s}
-.pick svg{width:30px;height:30px;color:var(--gold);margin-bottom:12px}
-.pick span{color:#c8beaa;font-weight:400;font-size:14px;margin-top:3px}
-.pick[aria-pressed=true],.pick:hover{background:#3a3120;border-color:var(--gold);transform:translateY(-2px)}
+button.secondary{color:var(--silver);background:transparent;border-color:var(--line)}
+.pick{display:flex;flex-direction:column;align-items:flex-start;text-align:left;background:linear-gradient(145deg,#364353,#18212e);border:1px solid var(--line);color:var(--ink);padding:19px;min-height:138px;transition:background .16s,border-color .16s,transform .16s}
+.pick svg{width:30px;height:30px;color:var(--silver);margin-bottom:12px}
+.pick span{color:#c5cfdf;font-weight:400;font-size:14px;margin-top:3px}
+.pick[aria-pressed=true],.pick:hover{background:#435368;border-color:var(--silver);transform:translateY(-2px)}
 :focus-visible:not(h1){outline:3px solid #94d8ff;outline-offset:3px}
 .foot{border-top:1px solid #ffffff20;margin-top:22px;padding-top:18px}
 .foot button{width:auto}.foot small{margin:0;text-align:right}
 #chips{display:flex;flex-wrap:wrap;gap:7px;margin:12px 0}
-#chips button{font-size:13px;width:auto;border-radius:22px;padding:6px 12px;color:#f5dc9c;background:#302a1e;border-color:#665333;font-weight:500}
+#chips button{font-size:13px;width:auto;border-radius:22px;padding:6px 12px;color:#f1f5fb;background:#283749;border-color:#586779;font-weight:500}
 label{display:block;margin:14px 0 6px;font-weight:600}
-textarea{resize:vertical;line-height:1.55}input[type=checkbox]{width:auto;accent-color:var(--gold)}
-#note,#hint{color:var(--gold);white-space:pre-line;margin-top:10px}
+textarea{resize:vertical;line-height:1.55}input[type=checkbox]{width:auto;accent-color:var(--silver)}
+#note,#hint{color:var(--silver);white-space:pre-line;margin-top:10px}
 #words,#story,#final{margin-top:16px}#buy,#write,#next{margin-top:14px}
 audio{width:100%;margin-top:20px}#result button{margin-top:15px}
 [hidden]{display:none!important}
@@ -44,22 +44,22 @@ audio{width:100%;margin-top:20px}#result button{margin-top:15px}
 @media(prefers-reduced-motion:no-preference){.enter{animation:appear .24s ease-out}@keyframes appear{from{transform:translateY(6px);opacity:.5}}}
 #past{margin:28px auto}h2{font-size:21px;margin:10px 0}
 #history button{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;gap:14px;text-align:left;background:#101b28;color:var(--ink);border:1px solid #ffffff25}
-#history button span{font-size:13px;font-weight:400;color:var(--gold);flex-shrink:0}
+#history button span{font-size:13px;font-weight:400;color:var(--silver);flex-shrink:0}
 #history b,#name{overflow-wrap:anywhere}
 #results{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;margin:26px 0}
-article{background:linear-gradient(142deg,#352d20,#131312);border:1px solid var(--line);border-radius:18px;padding:20px;text-align:center}
+article{background:linear-gradient(142deg,#303f52,#131e2d);border:1px solid var(--line);border-radius:18px;padding:20px;text-align:center}
 article .disc{margin:4px auto 16px;width:104px}
 .spin{animation:rotate 3s linear infinite}
 @keyframes rotate{to{transform:rotate(360deg)}}
 @media(prefers-reduced-motion:reduce){.spin{animation:none}}
 #write:disabled:before{content:'♫  '}
 #write:disabled{opacity:1}#clock{font-variant-numeric:tabular-nums}
-article a{display:block;color:#211a0b;background:var(--gold);padding:11px 6px;border-radius:10px;margin-top:12px;font-weight:700}
+article a{display:block;color:#101928;background:var(--silver);padding:11px 6px;border-radius:10px;margin-top:12px;font-weight:700}
 article audio{height:45px;margin:10px 0 0}
 #full{white-space:pre-wrap;overflow-wrap:anywhere}#new{margin-top:20px}
-summary{cursor:pointer;color:var(--gold)}
+summary{cursor:pointer;color:var(--silver)}
 @media(max-width:680px){#results{grid-template-columns:1fr}article .disc{width:72px}article{padding:14px}}
-.doc{display:block;text-align:center;padding:14px;border:1px solid var(--line);border-radius:12px;margin:12px 0;font-weight:600;background:#211e18}
+.doc{display:block;text-align:center;padding:14px;border:1px solid var(--line);border-radius:12px;margin:12px 0;font-weight:600;background:#1b2737}
 #mailState{margin-top:12px;overflow-wrap:anywhere}
 
 @media(max-width:680px){
@@ -75,18 +75,33 @@ summary{cursor:pointer;color:var(--gold)}
 }
 #restart{width:auto;margin:0 0 14px;padding:10px 16px}
 #versions{display:flex;flex-wrap:wrap;gap:8px}#versions button{flex:1;min-width:135px;font-size:14px;padding:10px}
-#quota{margin:12px 0;color:var(--gold)}
+#quota{margin:12px 0;color:var(--silver)}
 #past{margin:20px auto}#past a{display:block;background:#101b28;padding:14px;border:1px solid var(--line);border-radius:12px;margin:8px 0;overflow-wrap:anywhere}
+
+:root{--metal:linear-gradient(112deg,#abbacf 0%,#f8fbff 35%,#d1dce9 61%,#b0bed1 85%,#e0e7f1)}
+header a{font-size:clamp(18px,3vw,26px);color:#fff;white-space:nowrap}
+header em{font-style:normal;color:#c5d3e6;font-weight:500}
+header .disc{flex:none;box-shadow:0 3px 14px #0007,0 0 0 1px #e4edf885}
+#badge{padding:5px 11px;border:1px solid #aebdd34d;border-radius:20px;background:#0e17245c;text-align:center}
+form,aside{box-shadow:0 22px 65px #03080e66,inset 0 1px #f4f8ff55}
+button:not(.secondary):not(.pick):not(#chips button):not(#history button),article a{background:var(--metal);color:#101928;box-shadow:inset 0 1px #fff9,0 3px 9px #0003}
+progress::-webkit-progress-value{background:var(--metal)}
+progress::-moz-progress-bar{background:var(--metal)}
+.pick{box-shadow:inset 0 1px #ffffff18}
+.pick[aria-pressed=true]{box-shadow:0 0 0 1px #ecf4ff,inset 0 0 20px #dae9ff12}
+.pick svg{color:#e2ebf7}
+#chips button{color:#edf4ff}
+@media(max-width:480px){header{gap:6px}#badge{font-size:11px;padding:4px 7px}.disc{width:36px}header a{gap:8px}.track{letter-spacing:0}.track span:last-child{flex:none}}
+@media(max-width:350px){header a{white-space:normal;line-height:1.15}}
 </style>
 <main>
-<header><a href="https://enzenem.hu/"><i class="disc"></i>EnZenem</a><span id="badge">Saját stúdió</span></header>
+<header><a href="https://enzenem.hu/"><i class="disc" aria-hidden="true"></i><span>EnZenem <em>Stúdió</em></span></a><span id="badge">Saját próba</span></header>
 <button type="button" class="secondary" id="restart">＋ Új dal az elejétől</button>
 <aside id="result" hidden>
-<div class="track"><span>EnZenem · A dalod</span><span id="clock"></span></div>
+<div class="track"><span>EnZenem Stúdió · A dalod</span><span id="clock"></span></div>
 <h1 id="name"></h1><p id="status" role="status"></p><div id="results"></div>
 <div id="docs" hidden><small id="deadline"></small>
 <a hidden class="doc" id="wordsFile" download>↓ Dalszöveg letöltése (PDF)</a>
-<a class="doc" id="sampleFile" download>↓ Mintaszámla letöltése (PDF)</a>
 <small>Próbarendelés · Nem történt fizetés.</small>
 <button type="button" class="secondary" id="notify">Próbaértesítés küldése</button>
 <small role="status" id="mailState"></small>
@@ -95,7 +110,7 @@ summary{cursor:pointer;color:var(--gold)}
 <button id="new" type="button">Új dal készítése</button>
 </aside>
 <form id="studio" hidden novalidate>
-<div class="track"><span>Azonnali dalgenerálás</span><span id="step"></span></div>
+<div class="track"><span>Alkosd meg a saját dalod</span><span id="step"></span></div>
 <progress id="progress" max="6" value="1" aria-label="Haladás"></progress>
 <div id="page">
 <h1 id="question" tabindex="-1"></h1>
@@ -113,10 +128,10 @@ summary{cursor:pointer;color:var(--gold)}
 <div id="words">
 <label for="lyrics">Dalszöveg · szabadon átírhatod</label>
 <textarea id="lyrics" rows="9" placeholder="Illeszd be ide a dalszövegedet…"></textarea>
-<small id="pronunciation" role="status" hidden style="color:var(--gold);margin:8px 0">A számokat betűvel írtuk ki. Nézd át a kiejtést, és javítsd, ha másképp énekelnéd.</small>
+<small id="pronunciation" role="status" hidden style="color:var(--silver);margin:8px 0">A számokat betűvel írtuk ki. Nézd át a kiejtést, és javítsd, ha másképp énekelnéd.</small>
 <small id="counter"  role="status"></small></div>
 <div id="final">
-<small id="lengthInfo" style="color:var(--gold);margin-bottom:6px">A dal hossza a szöveghez igazodik, legfeljebb 6 percet kérünk.</small>
+<small id="lengthInfo" style="color:var(--silver);margin-bottom:6px">A dal hossza a szöveghez igazodik, legfeljebb 6 percet kérünk.</small>
 <small id="lengthAdvice" hidden>Ennyi szöveg és hangszeres rész hat percben is szűkös lehet. Ha fontos a nyugodt tempó és a teljes lezárás, érdemes rövidítened.</small>
 <small>Két dalváltozat · MP3</small>
 <label><input type="checkbox" required id="approved"> <span id="approval">Jóváhagyom a dalszöveget és a beállításokat, a megadott tartalmat jogosult vagyok használni.</span></label>
@@ -437,7 +452,6 @@ function openSong(id){
       $('deadline').textContent='Letöltési határidő magyar idő szerint: '+new Date(j.start+14*86400000).toLocaleString('hu-HU',{timeZone:'Europe/Budapest'});
       if($('docs').hidden){
         $('docs').hidden=false;
-        $('sampleFile').href='/dalproba/sample/'+id;
         $('notify').disabled=false;
         $('notify').hidden=false;
         $('mailState').textContent='';
@@ -456,7 +470,7 @@ function openSong(id){
       }
       function sent(){
         $('notify').hidden=true;
-        $('mailState').textContent='Próbaértesítés elküldve a mintaszámlával · info@enzenem.hu';
+        $('mailState').textContent='Próbaértesítés elküldve · info@enzenem.hu';
       }
       if(j.notified)sent();
       $('wordsFile').hidden=!j.lyrics;

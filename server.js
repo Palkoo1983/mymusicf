@@ -1,7 +1,6 @@
 import {registerInstant,checkout} from './instant.js';
 import {normalizeInstant} from './instantApi.js';
 import {delivery} from './instantDelivery.js';
-import {dataRoot} from './orders.js';
 import { registerStudio } from './studioApi.js';
 import { registerClipRoutes } from './clipQuotes.js';
 import { registerNovaChat } from './novaChat.js';
@@ -11,9 +10,8 @@ import cors from 'cors';
 import nodemailer from 'nodemailer';
 import dotenv from 'dotenv';
 import {manualOrderEmails} from './manualOrderEmails.js';
-import { safeAppendOrderRow, getAndIncrementInvoiceSeq } from './sheetsLogger.js';
+import { safeAppendOrderRow } from './sheetsLogger.js';
 import fs from 'fs';
-import PDFDocument from 'pdfkit';
 import crypto from 'crypto';
 import {
   normalizeOrderForPayment, invoiceBuyer,
@@ -187,71 +185,6 @@ function markPaymentProcessed(key) {
   processedPayments.set(key, Date.now());
 }
 
-function getCounterFile(isTest) {
-  const dir = './data';
-
-  if (!fs.existsSync(dir)) {
-    fs.mkdirSync(dir, { recursive: true });
-  }
-
-  return isTest
-    ? `${dir}/invoice-counter-test.json`
-    : `${dir}/invoice-counter-live.json`;
-}
-
-
-function readCounter(isTest) {
-  const file = getCounterFile(isTest);
-  try {
-    if (fs.existsSync(file)) {
-      const raw = fs.readFileSync(file, 'utf8');
-      return JSON.parse(raw);
-    }
-  } catch (e) {
-    console.warn('[INVOICE COUNTER READ ERROR]', e.message);
-  }
-  return { year: new Date().getFullYear(), seq: 0 };
-}
-
-function writeCounter(isTest, data) {
-  const file = getCounterFile(isTest);
-  try {
-    fs.writeFileSync(file, JSON.stringify(data, null, 2), 'utf8');
-  } catch (e) {
-    console.warn('[INVOICE COUNTER WRITE ERROR]', e.message);
-  }
-}
-
-async function getNextInvoiceNumber(isTest) {
-  const prefix = isTest ? 'TESZT-ENZ' : 'ENZ';
-
-  try {
-    // Elsődleges: Google Sheets-alapú perzisztens számlaszámláló
-    const { year, seq } = await getAndIncrementInvoiceSeq(isTest);
-    const seqStr = String(seq).padStart(6, '0');
-    return `${prefix}-${year}-${seqStr}`;
-  } catch (e) {
-    console.warn('[INVOICE COUNTER SHEETS ERROR]', e?.message || e);
-
-    // Fallback: régi JSON-alapú logika, hogy a számlázás ne álljon le
-    const now = new Date();
-    const year = now.getFullYear();
-
-    let counter = readCounter(isTest);
-
-    if (counter.year !== year) {
-      counter = { year, seq: 0 };
-    }
-
-    counter.seq += 1;
-    writeCounter(isTest, counter);
-
-    const seqStr = String(counter.seq).padStart(6, '0');
-    return `${prefix}-${year}-${seqStr}`;
-  }
-}
-
-
 dotenv.config();
 
 const app = express();
@@ -268,139 +201,6 @@ const ENV = {
   RESEND_API_KEY: process.env.RESEND_API_KEY,
   RESEND_ONLY: (process.env.RESEND_ONLY || '').toString().toLowerCase() === 'true'
 };
-
-// Studio-only invoice configuration
-
-
-const INVOICE_SEED = {
-  sellerName: 'Gombkötő Pál egyéni vállalkozó',
-  regNumber: '61398205',
-  taxNumber: '91555179-1-43',
-  statNumber: '91555179-9013-231-01',
-  address: '1097 Budapest, Aszódi utca 8. 123. ajtó',
-  currency: 'HUF'
-};
-
-/**
- * Számla PDF generálása
- * mode: 'test' | 'live'
- * total: bruttó összeg (Ft)
- * order: a rendelés payload (megrendelési adatok)
- */
-async function generateInvoicePDF({ mode, total, order }) {
-  const isTest = mode === 'test';
-  const {buyerName,buyerAddress,buyerVat}=invoiceBuyer(order);
-  const invoiceNo = await getNextInvoiceNumber(isTest);
-
-  const doc = new PDFDocument({ size: 'A4', margin: 50 });
-
-  // 🔥 UTF-8 kompatibilis betűtípus betöltése
-  try {
-    doc.registerFont('dejavu', 'public/fonts/DejaVuSans.ttf');
-    doc.font('dejavu');
-  } catch (e) {
-    console.warn('[INVOICE FONT ERROR] Nem található a DejaVuSans.ttf:', e.message);
-  }
-
-  const chunks = [];
-  doc.on('data', c => chunks.push(c));
-
-  return new Promise((resolve, reject) => {
-    doc.on('end', () => resolve({ buffer: Buffer.concat(chunks), invoiceNo }));
-    doc.on('error', err => reject(err));
-
-    const today = new Date();
-    const dateStr = today.toLocaleDateString('hu-HU');
-
-    const o = order || {};
-    const pkg = (o.package || o.format || 'basic').toString().toLowerCase();
-    let itemName = '2 dalváltozat + PDF - MP3';
-    if (pkg === 'instant') itemName = 'Azonnali dalgenerálás - MP3';
-    else if (pkg === 'video') itemName = '2 dalváltozat + PDF - MP4';
-    else if (pkg === 'premium') itemName = '2 dalváltozat + PDF - WAV';
-
-    const qty = 1;
-    const gross = total || 0;
-    const grossText = `${gross.toLocaleString('hu-HU')} Ft`;
-
-    // ========= PDF TARTALOM =========
-
-    doc.fontSize(16).text(
-      isTest ? 'TESZT SZÁMLA – NEM ADÓÜGYI BIZONYLAT' : 'SZÁMLA',
-      { align: 'right' }
-    );
-
-    doc.moveDown(0.5);
-    doc.fontSize(10)
-      .text(`Számlaszám: ${invoiceNo}`, { align: 'right' })
-      .text(`Kelt: ${dateStr}`, { align: 'right' })
-      .text(`Teljesítés dátuma: ${dateStr}`, { align: 'right' })
-      .text(`Fizetési határidő: ${dateStr}`, { align: 'right' })
-      .text('Fizetés módja: Bankkártya (online)', { align: 'right' });
-
-    doc.moveDown(1.2);
-
-    // --- Eladó ---
-    doc.fontSize(12).text('Számlakibocsátó:', { underline: true });
-    doc.fontSize(10)
-      .text(INVOICE_SEED.sellerName)
-      .text(`Nyilvántartási szám: ${INVOICE_SEED.regNumber}`)
-      .text(`Adószám: ${INVOICE_SEED.taxNumber}`)
-      .text(`Statisztikai számjel: ${INVOICE_SEED.statNumber}`)
-      .text(`Székhely: ${INVOICE_SEED.address}`)
-      .text('Adózás: Alanyi adómentes (AAM)');
-
-    doc.moveDown(1);
-
-    // --- Vevő ---
-    doc.fontSize(12).text('Vevő:', { underline: true });
-    doc.fontSize(10).text(buyerName);
-    if (buyerVat) doc.text(`Adószám: ${buyerVat}`);
-    if (buyerAddress) doc.text(buyerAddress);
-
-    doc.moveDown(1);
-
-    // --- Tételek táblázat ---
-    doc.fontSize(12).text('Tételek:');
-    doc.moveDown(0.5);
-
-    doc.fontSize(10);
-    doc.text('Megnevezés', 50, doc.y, { continued: true });
-    doc.text('Menny.', 280, doc.y, { continued: true });
-    doc.text('Egységár (bruttó)', 330, doc.y, { continued: true });
-    doc.text('Összeg (bruttó)', 450);
-    doc.moveDown(0.3);
-
-    doc.moveTo(50, doc.y).lineTo(550, doc.y).stroke();
-    doc.moveDown(0.3);
-
-    doc.text(itemName, 50, doc.y, { width: 220, continued: true });
-    doc.text(`${qty} db`, 280, doc.y, { continued: true });
-    doc.text(`${gross.toLocaleString('hu-HU')} Ft`, 330, doc.y, { continued: true });
-    doc.text(grossText, 450);
-
-    doc.moveDown(0.5);
-    doc.moveTo(350, doc.y).lineTo(550, doc.y).stroke();
-    doc.moveDown(0.3);
-
-    doc.text('Végösszeg (AAM):', 350, doc.y, { continued: true });
-    doc.text(grossText, 450);
-
-    doc.moveDown(1);
-
-    doc.fontSize(8).fillColor('gray')
-      .text('A szolgáltatás alanyi adómentes (AAM).', 50, doc.y, { width: 500 });
-
-    if (pkg==='instant' && o.instantId) doc.moveDown().fontSize(10).fillColor('black')
-      .text('Rendelésszám: '+o.instantId+' · Dal: '+o.title,50,doc.y,{width:500});
-    if (isTest) {
-      doc.moveDown(0.5);
-      doc.text('TESZT ÜZEMMÓD – kizárólag belső ellenőrzésre.', 50, doc.y, { width: 500 });
-    }
-
-    doc.end();
-  });
-}
 
 /* ================== Middleware / static ================= */
 const allowedOrigins = new Set([
@@ -508,7 +308,7 @@ async function sendViaResend({ to, subject, html, replyTo, attachments }) {
     reply_to: replyTo || undefined
   };
 
-  // 🔥 Mellékletek támogatása (PDF számla!)
+  // 🔥 Mellékletek támogatása
   if (attachments && attachments.length) {
     payload.attachments = attachments.map(a => ({
       filename: a.filename,
@@ -696,7 +496,7 @@ async function verifyVivaPayment({ transactionId, orderCode, expectedAmount }) {
 /* ==========================================================
    VIVA SMART CHECKOUT – FIZETÉS INDÍTÁSA (CREATE)
 ========================================================== */
-const notifyInstant=delivery({root:dataRoot(),issue:generateInvoicePDF,send:sendMailFast,escape:escapeHtml});
+const notifyInstant=delivery({send:sendMailFast,escape:escapeHtml});
 const instant=registerInstant(app,{verify:verifyVivaPayment,notify:notifyInstant,limit:rateLimit,ip:requestIp});
 
 app.post("/api/payment/create", async (req, res) => {

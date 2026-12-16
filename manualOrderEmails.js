@@ -3,6 +3,7 @@ export function manualOrderEmails({o,orderCode,expectedAmount,adminEmail,escapeH
     const customer = o.email || "";
     const english = o.ui_language === "en";
 
+    const hours = String(o.delivery_extra)==='6500' ? 6 : String(o.delivery_extra)==='3000' ? 24 : 48;
     const deliveryLabel = o.delivery_label || o.delivery || "48 óra";
     const pkg = (o.package || o.format || "basic").toString().toLowerCase();
     const format =
@@ -25,7 +26,7 @@ export function manualOrderEmails({o,orderCode,expectedAmount,adminEmail,escapeH
       <ul><li><b>Your package:</b> 2 complete song versions in ${format} + PDF lyrics</li>
       <li><b>Delivery:</b> ${safeDeliveryLabel}</li><li>Paid: ${amount} HUF${o.__wheel ? ' (−'+o.__wheel+'%)' : ''}</li></ul>
       <p>Both versions and the PDF will arrive by email as attachments or download links within the selected deadline. Choose your favourite or use both under our Terms. For instrumental orders, the PDF contains the title and a personal message.</p>
-      <p>Order ID: ${escapeHtml(orderCode)}</p><p>This email confirms your order and payment. We’ll email your invoice no later than when we deliver your song.</p>
+      <p>Order ID: ${escapeHtml(orderCode)}</p><p>This email confirms your order and payment. We’ll email your invoice no later than when we deliver your song, within ${hours} hours.</p>
       <p>Questions? Contact info@enzenem.hu.<br>EnZenem.hu</p>
     ` : `
       <h2>Köszönjük a rendelésedet!</h2>
@@ -33,7 +34,7 @@ export function manualOrderEmails({o,orderCode,expectedAmount,adminEmail,escapeH
       <ul><li><b>A csomagod:</b> 2 teljes dalváltozat ${format} formátumban + PDF-dalszöveg</li>
       <li><b>Kézbesítés:</b> ${safeDeliveryLabel}</li><li>Fizetve: ${amount} Ft${o.__wheel ? ' (−'+o.__wheel+'%)' : ''}</li></ul>
       <p>Mindkét változatot és a PDF-et e-mailben, mellékletként vagy letöltési linken kapod meg a választott határidőn belül. Válaszd a kedvencedet, vagy használd mindkettőt az ÁSZF szerint. Instrumentális rendelésnél a PDF a címet és a személyes üzenetet tartalmazza.</p>
-      <p>Rendelésazonosító: ${escapeHtml(orderCode)}</p><p>Ez az e-mail a rendelésedet és a fizetésedet igazolja. A számlát legkésőbb a daloddal együtt küldjük e-mailben.</p>
+      <p>Rendelésazonosító: ${escapeHtml(orderCode)}</p><p>Ez az e-mail a rendelésedet és a fizetésedet igazolja. A számlát ${hours} órán belül, legkésőbb a daloddal együtt küldjük e-mailben.</p>
       <p>Kérdésed van? Írj az info@enzenem.hu címre.<br>EnZenem.hu</p>
     `;
 

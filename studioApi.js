@@ -1,7 +1,7 @@
 import {normalizeLyrics} from './public/hungarianLyrics.js';
 import {planSong} from './public/songLength.js';
 import {lyricBudget} from './lyricBudget.js';
-import {trialMail,samplePDF,lyricsPDF} from './songDocuments.js';
+import {trialMail,lyricsPDF} from './songDocuments.js';
 import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
@@ -221,11 +221,6 @@ export function registerStudio(app,env=process.env,send){
     const j=jobs.get(req.params.id);
     if(!j?.song.lyrics)return res.sendStatus(404);
     res.attachment('EnZenem-dalszoveg.pdf').type('application/pdf').send(await lyricsPDF(j.song,j.start));
-  }));
-  app.get('/dalproba/sample/:id',wrap(async(req,res)=>{
-    const j=jobs.get(req.params.id);
-    if(!j)return res.sendStatus(404);
-    res.attachment('EnZenem-mintaszamla.pdf').type('application/pdf').send(await samplePDF(j));
   }));
   app.post('/dalproba/notify/:id',wrap(async(req,res)=>{
     const j=jobs.get(req.params.id);

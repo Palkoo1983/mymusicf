@@ -116,7 +116,7 @@ test('private link and download require correct token',async t=>{
  t.after(()=>fs.rmSync(root,{recursive:true,force:true}));
  const routes={};
  const app={get:(path,f)=>routes[path]=f,post:()=>{}};
- const env={ORDER_DATA_DIR:root,INVOICE_MODE:'live',INSTANT_MODE:'live',INSTANT_VIVA_KEY:'test',OPENAI_API_KEY:'test',
+ const env={ORDER_DATA_DIR:root,INSTANT_MODE:'live',INSTANT_VIVA_KEY:'test',OPENAI_API_KEY:'test',
   SUNO_API_KEY:'test',SUNO_BASE_URL:'https://example.org',INSTANT_AUDIO_HOSTS:'example.org'};
  const svc=registerInstant(app,{env,verify:ok,notify:async()=>{},limit:()=>true});
  const ticket=svc.create(id,song);
@@ -142,16 +142,13 @@ test('AI length guard revises short drafts and never truncates an overlong lyric
  assert.equal(normalizeInstant({...song,lyrics:'A saját dalom'}).lyrics,'A saját dalom');
 });
 
-import {delivery,readInvoice} from '../instantDelivery.js';
-test('one verified payment, one PDF for customer, owner and protected page, independent retry',async t=>{
+import {delivery} from '../instantDelivery.js';
+test('one verified payment, manual invoice only, separate notices, independent retry',async t=>{
  const root=fs.mkdtempSync(path.join(os.tmpdir(),'invoice-'));
  t.after(()=>fs.rmSync(root,{recursive:true,force:true}));
- const db=records(root),sent=[],pdf=Buffer.from('%PDF-1.4 test fixture');
+ const db=records(root),sent=[];
  let created=0,attempt=0,starts=0,time=Date.now();
- const make=()=>delivery({root,escape:x=>x,issue:async args=>{
-   created++;assert.equal(args.order.instantId,id);assert.equal(args.total,3500);
-   return {buffer:pdf,invoiceNo:'ENZ-test'};
- },send:async m=>{
+ const make=()=>delivery({root,escape:x=>x,issue:()=>{created++;},send:async m=>{
    if(m.to==='info@enzenem.hu'&&!attempt++)throw Error('offline');
    sent.push(m);return {id:'mock'};
  }});
@@ -164,27 +161,31 @@ test('one verified payment, one PDF for customer, owner and protected page, inde
  assert.equal(db.read(id).sent,undefined);
  time+=310000;
  await restart().tick(id);await restart().tick(id);
- assert.equal(created,1);assert.equal(starts,1);assert.equal(db.read(id).sent,true);
- const copies=sent.filter(m=>m.attachments.length);
- assert.deepEqual(copies.map(m=>m.to),[song.email,'info@enzenem.hu']);
- assert.ok(!copies[1].html.includes(row.token));assert.ok(copies[0].html.includes(row.token));
- for(const m of copies)assert.deepEqual(m.attachments[0],readInvoice(root,db.read(id)));
+ assert.equal(created,0);assert.equal(starts,1);assert.equal(db.read(id).sent,true);
+ assert.ok(sent.every(m=>!m.attachments));
+ const owner=sent.find(m=>m.to==='info@enzenem.hu');
+ for(const field of [song.buyer,song.address,song.email,id,'3500','NAV'])assert.ok(owner.html.includes(field));
+ assert.ok(!owner.html.includes(row.token));
+ const buyer=sent.filter(m=>m.to===song.email);
+ assert.ok(buyer.every(m=>m.html.includes(row.token)&&!m.html.includes(song.address)));
+ assert.match(buyer[0].html,/külön e-mailben/);
+ assert.doesNotMatch(buyer[1].html,/száml/i);
  assert.equal(sent.length,3);
  const routes={};
- registerInstant({get:(p,f)=>routes[p]=f,post(){}},{env:{ORDER_DATA_DIR:root,INSTANT_MODE:'live',INSTANT_VIVA_KEY:'test',INVOICE_MODE:'live',SUNO_API_KEY:'test',OPENAI_API_KEY:'test'}});
+ registerInstant({get:(p,f)=>routes[p]=f,post(){}},{env:{ORDER_DATA_DIR:root,INSTANT_MODE:'live',INSTANT_VIVA_KEY:'test',SUNO_API_KEY:'test',OPENAI_API_KEY:'test'}});
  const get=routes['/api/instant/:id/:file?'];
  let result;
  const res={set(){},attachment(){return this},type(){return this},send(v){result=v},sendStatus(n){result=n},json(v){result=v}};
  const req={params:{id,file:'invoice'},get:()=> 'Bearer wrong'};
  await get(req,res);assert.equal(result,404);
  req.get=()=> 'Bearer '+row.token;
- await get(req,res);assert.deepEqual(result,pdf);
+ await get(req,res);assert.equal(result,404);
  delete req.params.file;await get(req,res);
- assert.equal(result.invoice,true);assert.equal(result.lyrics,song.lyrics);assert.equal(result.count,2);
+ assert.equal(result.invoice,undefined);assert.equal(result.lyrics,song.lyrics);assert.equal(result.count,2);
  assert.ok(!result.token&&!result.files);
  db.put({...db.read(id),downloadStart:Date.now()-15*86400000});
  await get(req,res);assert.equal(result.state,'expired');assert.equal(result.lyrics,'');
- req.params.file='invoice';await get(req,res);assert.deepEqual(result,pdf);
+ req.params.file='invoice';await get(req,res);assert.equal(result,404);
 });
 
 import {trialMail} from '../songDocuments.js';
@@ -192,9 +193,9 @@ test('trial notification is separate, retryable and sent once per job across rel
  const root=fs.mkdtempSync(path.join(os.tmpdir(),'trial-'));
  t.after(()=>fs.rmSync(root,{recursive:true,force:true}));
  const job={id:'a'.repeat(32),song:{title:'<Dal>'}};
- const pdf=Buffer.from('%PDF-sample');
+
  const mail=[];
- const restart=()=>trialMail(root,async m=>{mail.push(m);return mail.length===1?{simulated:true}:{id:'accepted'}},async()=>pdf);
+ const restart=()=>trialMail(root,async m=>{mail.push(m);return mail.length===1?{simulated:true}:{id:'accepted'}});
  const sender=restart();
  await assert.rejects(sender.notify(job));
  assert.equal(sender.sent(job),false);
@@ -202,7 +203,7 @@ test('trial notification is separate, retryable and sent once per job across rel
  await restart().notify(job);
  assert.equal(mail.length,2);
  assert.equal(mail[1].to,'info@enzenem.hu');
- assert.equal(mail[1].attachments[0].content,pdf);
+ assert.ok(!mail[1].attachments);assert.doesNotMatch(mail[1].html,/mintaszámla/i);
  assert.match(mail[1].html,/&lt;Dal&gt;/);
  assert.equal(restart().sent(job),true);
 });
@@ -289,7 +290,7 @@ test('private retry endpoint rejects a bad link, tampered song, unpaid or stale 
  let done;
  const sent=new Promise(resolve=>done=resolve);
  const service=registerInstant({get:(p,f)=>routes[p]=f,post:(p,f)=>routes[p]=f},{
-  env:{ORDER_DATA_DIR:root,INSTANT_MODE:'live',INSTANT_VIVA_KEY:'test',INVOICE_MODE:'live',SUNO_API_KEY:'test',OPENAI_API_KEY:'test'},
+  env:{ORDER_DATA_DIR:root,INSTANT_MODE:'live',INSTANT_VIVA_KEY:'test',SUNO_API_KEY:'test',OPENAI_API_KEY:'test'},
   verify:ok,limit:()=>true,notify:async()=>{},apiOverride:{start:async s=>{assert.deepEqual(s,song);return 'task'},status:async()=>{done();return ['a','b']}}
  });
  const ticket=service.create(id,song);
@@ -313,7 +314,7 @@ test('failure notices contain a private link only for the customer, without an e
  await notify(row,'attention');await notify(row,'retryable');
  assert.equal(mail[0].to,'info@enzenem.hu');assert.ok(!mail[0].html.includes(row.token));
  assert.equal(mail[1].to,song.email);assert.ok(mail[1].html.includes(row.token));
- assert.ok(mail.every(m=>m.attachments.length===0));
+ assert.ok(mail.every(m=>!m.attachments));
 });
 test('customer button appears only on a retryable failure and posts no payment or song fields',async()=>{
  const vm=await import('node:vm');
@@ -323,7 +324,7 @@ test('customer button appears only on a retryable failure and posts no payment o
  let state='retryable';
  const ctx={document:{getElementById:id=>nodes[id]??=element(),createElement:element},window:{addEventListener(){}},clearTimeout(){},setTimeout(){},fetch:async(url,opts)=>{
    if(opts.method==='POST'){posts.push([url,JSON.parse(opts.body)]);state='generating';return Response.json({accepted:true});}
-   return Response.json({state,count:0,invoice:true,title:'Fény',retryKey:state==='retryable'?'key':undefined});
+   return Response.json({state,count:0,title:'Fény',retryKey:state==='retryable'?'key':undefined});
  }};
  vm.runInNewContext(src,ctx);
  const ticket=id+'.'+'a'.repeat(64);
@@ -333,4 +334,13 @@ test('customer button appears only on a retryable failure and posts no payment o
  assert.deepEqual(posts,[['/api/instant/'+id+'/retry',{retryKey:'key'}]]);
  assert.ok(!button());
  for(state of ['ready','expired','waiting','review']){await ctx.status(ticket);assert.ok(!button());}
+});
+
+test('silver studio pages keep lyrics and remove invoice controls',()=>{
+ for(const name of ['instant','studio']){
+  const page=fs.readFileSync(new URL('../'+name+'.html',import.meta.url),'utf8');
+  assert.match(page,/--silver/);assert.doesNotMatch(page,/--gold|sampleFile|refreshInvoice|mintaszámla|invoice/i);
+  assert.match(page,/Dalszöveg/);
+  new Function(page.split('<script>')[1].split('</script>')[0]);
+ }
 });

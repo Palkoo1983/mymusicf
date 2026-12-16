@@ -2,7 +2,6 @@ import {lyricBudget} from './lyricBudget.js';
 import {lyricsPDF} from './songDocuments.js';
 import {randomBytes} from 'node:crypto';
 import {streamAudio} from './studioApi.js';
-import {readInvoice} from './instantDelivery.js';
 import {records,dataRoot} from './orders.js';
 import {provider,writeLyrics} from './instantApi.js';
 
@@ -153,7 +152,7 @@ export function registerInstant(app,{verify,notify,limit,ip,env=process.env,apiO
   if(!live&&!preview)return {};
   app.get('/azonnali',(_,res)=>res.set({'X-Robots-Tag':'noindex','Referrer-Policy':'no-referrer'}).sendFile('instant.html',{root:process.cwd()}));
   if(!live)return {};
-  if(!env.INSTANT_VIVA_KEY||!env.OPENAI_API_KEY||!env.SUNO_API_KEY||env.INVOICE_MODE!=='live')
+  if(!env.INSTANT_VIVA_KEY||!env.OPENAI_API_KEY||!env.SUNO_API_KEY)
     throw Error('Missing instant service configuration');
   const db=records(dataRoot(env)), api=apiOverride||provider(env), jobs=engine(db,api,verify,notify);
   const budget=lyricBudget(dataRoot(env),'Customer',body=>writeLyrics(body,env,fetch,1));
@@ -243,15 +242,12 @@ export function registerInstant(app,{verify,notify,limit,ip,env=process.env,apiO
       const expired=paid&&row.state==='ready'&&Date.now()>=deadline(row);
       const canPlay=paid&&Date.now()<deadline(row);
       if(req.params.file==='summary')return res.json({expired,...(paid&&!expired?{title:row.song.title,paidAt:row.paidAt}:{})});
-      const invoice=paid&&readInvoice(dataRoot(env),row);
       if(!req.params.file)return res.json(!paid?{state:'waiting',count:0}:{
-        state:expired?'expired':row.state,count:canPlay?(row.files?.length||0):0,invoice:!!invoice,
+        state:expired?'expired':row.state,count:canPlay?(row.files?.length||0):0,
         retryKey:eligible(row)?row.retryKey:undefined,delayed:row.state==='generating'&&!!row.attentionSent,
         title:row.song.title,lyrics:expired?'':row.song.lyrics,until:deadline(row),paidAt:row.paidAt});
       if(req.params.file==='lyrics'&&paid&&!expired&&row.song.lyrics)
         return res.attachment('EnZenem-dalszoveg.pdf').type('application/pdf').send(await lyricsPDF(row.song,row.paidAt));
-      if(req.params.file==='invoice'&&invoice)
-        return res.attachment('EnZenem-'+row.id+'.pdf').type('application/pdf').send(invoice.content);
       if(!canPlay||!/^[01]$/.test(req.params.file)||!row.files[req.params.file])return res.sendStatus(404);
       await streamAudio(row.files[req.params.file],res);
     }catch{if(!res.headersSent)res.sendStatus(503);else res.destroy();}

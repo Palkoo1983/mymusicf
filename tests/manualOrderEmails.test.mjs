@@ -28,3 +28,9 @@ test('standard payment success queues mail without invoicing',()=>{
  assert.match(source,/if \(!verification.ok\)[\s\S]*manualOrderEmails[\s\S]*queueEmails\(jobs\)/);
  assert.doesNotMatch(source,/generateInvoicePDF|getNextInvoiceNumber|attachments:/);
 });
+test('customer invoice deadline follows standard delivery option',()=>{
+ for(const [delivery_extra,h] of [['0',48],['3000',24],['6500',6]]){
+   assert.ok(run({...order,delivery_extra})[0].html.includes(h+' órán belül'));
+   assert.ok(run({...order,delivery_extra,ui_language:'en'})[0].html.includes(h+' hours'));
+ }
+});
