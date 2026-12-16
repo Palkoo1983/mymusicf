@@ -1,5 +1,7 @@
 // Applied only to the trusted, static Studio template at startup. No customer data.
 const labels={
+  "Készül a dalszöveged": "Writing your lyrics",
+  "Készül a dalod": "Creating your song",
   "Stúdió": "Studio",
   "Stúdió betöltése…": "Loading Studio…",
   "← Vissza a főoldalra": "← Back to home",

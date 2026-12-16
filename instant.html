@@ -49,7 +49,11 @@ article .disc{margin:4px auto 16px;width:104px}
 @keyframes rotate{to{transform:rotate(360deg)}}
 @media(prefers-reduced-motion:reduce){.spin{animation:none}}
 #write:disabled:before{content:'♫  '}
-#write:disabled{opacity:1}#clock{font-variant-numeric:tabular-nums}
+#write:disabled{opacity:1}
+.wait{display:flex;align-items:center;justify-content:space-between;gap:6px 12px;flex-wrap:wrap;padding:12px 16px;margin:14px 0;border-radius:14px;border:1px solid #9aadc6;background:linear-gradient(115deg,#35465c,#1b283b);color:#f4f8ff;font-weight:600}
+.wait span{display:flex;align-items:center;gap:10px;font-size:clamp(14px,3vw,16px)}
+.wait i{flex:none;width:18px;height:18px;border:2px solid #ffffff42;border-top-color:white;border-right-color:#bed6f5;border-radius:50%;animation-duration:1s}
+.wait b{font-size:clamp(21px,5vw,27px);font-variant-numeric:tabular-nums;letter-spacing:.04em;margin-left:auto}
 article a{display:block;color:#101928;background:var(--silver);padding:11px 6px;border-radius:10px;margin-top:12px;font-weight:700}
 article audio{height:45px;margin:10px 0 0}
 #full{white-space:pre-wrap;overflow-wrap:anywhere}#new{margin-top:20px}
@@ -104,6 +108,7 @@ progress::-moz-progress-bar{background:var(--metal)}
 <div id="spinInfo" aria-live="polite" style="margin-bottom:10px;color:#d0e7ff"></div>
 <button type="button" class="secondary" id="restart">＋ Új dal az elejétől</button>
 <small id="resetNotice" role="status" hidden></small>
+<div id="songWait" class="wait" hidden><span><i class="spin" aria-hidden="true"></i>Készül a dalod</span><b role="timer" aria-live="off" id="songElapsed">00:00</b></div>
 <aside id="result" hidden aria-live="polite"></aside>
 <form id="studio" hidden novalidate>
 <div class="track"><span>Alkosd meg a saját dalod</span><span id="step"></span></div>
@@ -118,6 +123,7 @@ progress::-moz-progress-bar{background:var(--metal)}
 <div id="story" hidden>
 <label for="brief">Mesélj egy kicsit!</label>
 <textarea id="brief" rows="4" maxlength="2000" placeholder="Kinek szól a dal? Melyik közös pillanatot őrzöd?"></textarea>
+<div id="lyricWait" class="wait" hidden><span><i class="spin" aria-hidden="true"></i>Készül a dalszöveged</span><b role="timer" aria-live="off" id="lyricElapsed">00:00</b></div>
 <button type="button" class="secondary" id="write">Dalszöveg készítése</button>
 <small id="quota" role="status"></small><small id="hint" role="status"></small>
 </div>
@@ -175,6 +181,27 @@ showLength();
 const english=(document.documentElement?.lang||'hu')==='en';
 const $=id=>document.getElementById(id);
 let live=false,timer,step=0;
+function elapsedClock(name){
+  let interval;
+  function stop(){
+    if(interval!==undefined)clearInterval(interval);
+    interval=undefined;
+    $(name+'Wait').hidden=true;
+  }
+  function start(offset=0){
+    stop();
+    const since=Date.now()-Math.max(0,offset);
+    function tick(){
+      const seconds=Math.max(0,Math.floor((Date.now()-since)/1000));
+      $(name+'Elapsed').textContent=String(Math.floor(seconds/60)).padStart(2,'0')+':'+String(seconds%60).padStart(2,'0');
+    }
+    tick();
+    $(name+'Wait').hidden=false;
+    interval=setInterval(tick,1000);
+  }
+  return {start,stop};
+}
+const lyricClock=elapsedClock('lyric'),songClock=elapsedClock('song');
 function showPrice(){
   if(!live||$('buy').disabled)return;
   const w=window.EnzWheel;
@@ -259,7 +286,7 @@ function paintBudget(){
   if(!budget)return;
   const left=budget.remaining;
   $('quota').textContent=left===2?'Ehhez a dalhoz két dalszöveget kérhetsz.':left===1?'Még egy dalszöveget kérhetsz ehhez a dalhoz.':'Mindkét lehetőséget felhasználtad. A szöveget továbbra is szabadon szerkesztheted.';
-  $('write').hidden=left===0;
+  $('write').hidden=writing||left===0;
   $('write').disabled=writing||!left;
   if(!writing)$('write').textContent=left===1?'Második dalszöveg készítése':'Dalszöveg készítése a történetemből';
   $('versions').replaceChildren();
@@ -454,7 +481,7 @@ $('write').onclick=async()=>{
   if(writing||restarting)return;
   if(live&&!['title','brief'].every(id=>$(id).value.trim()))return $('hint').textContent='Add meg a címet, a stílust és a történetet is.';
   if($('lyrics').value&&!confirm('Lecseréljük az eddigi dalszöveget?'))return;
-  writing=true;paintBudget();$('next').disabled=$('write').disabled=true;
+  writing=true;lyricClock.start();$('hint').textContent='';paintBudget();$('next').disabled=$('write').disabled=true;
   for(const el of $('studio').elements)el.disabled=true;
   const before=$('lyrics').value;const original=JSON.stringify(data());
   try{
@@ -467,7 +494,7 @@ $('write').onclick=async()=>{
     $('lyrics').dispatchEvent(new Event('input',{bubbles:true}));
     $('hint').textContent=live?'Elkészült, szabadon átírhatod.':'A „Hazavár a fény” mintaszövegét látod. Szabadon átírhatod.';
     $('lyrics').focus();
-  }catch(e){$('hint').textContent=e.studioMessage||'A dalszöveg most nem készült el. Kérjük, próbáld újra.';}finally{$('resetNotice').hidden=true;writing=false;for(const el of $('studio').elements)el.disabled=false;paintBudget();update();}
+  }catch(e){$('hint').textContent=e.studioMessage||'A dalszöveg most nem készült el. Kérjük, próbáld újra.';}finally{lyricClock.stop();$('resetNotice').hidden=true;writing=false;for(const el of $('studio').elements)el.disabled=false;paintBudget();update();}
 };
 $('studio').onsubmit=async e=>{
   e.preventDefault();
@@ -522,6 +549,7 @@ $('studio').onsubmit=async e=>{
   }catch(e){$('note').textContent='Nem sikerült elindítani a fizetést. Ellenőrizd az adatokat.';$('restart').disabled=$('back').disabled=$('buy').disabled=false;showPrice();}
 };
 async function status(ticket){
+  songClock.stop();
   const box=$('result');box.hidden=false;
   $('lead').hidden=true;
   if(!/^\d{16}\.[a-f0-9]{64}$/.test(ticket||'')){
@@ -557,6 +585,7 @@ async function status(ticket){
         sessionStorage.removeItem('instantCards4');sessionStorage.removeItem('checkoutId');
       }
     }catch{}
+    if(Number.isFinite(r.elapsedMs)&&['paid','submitting','generating'].includes(r.state))songClock.start(r.elapsedMs);
     add(box,'h1',r.title||'Korábbi rendelés');
     const complete=['ready','expired'].includes(r.state);
     $('restart').hidden=!complete;
@@ -663,7 +692,7 @@ async function status(ticket){
       if(message.isConnected)timer=setTimeout(watch,retryable?30000:6000);
     }
     timer=setTimeout(watch,6000);return;
-  }catch{box.textContent='Újracsatlakozás…';}
+  }catch{songClock.stop();box.textContent='Újracsatlakozás…';}
   timer=setTimeout(()=>status(ticket),10000);
 }
 async function previousOrders(){

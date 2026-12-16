@@ -49,7 +49,7 @@ export function engine(db,api,verify,notify,now=Date.now){
     const keep=(row.files||[]).length&&deadline(row)>now();
     db.put({...row,files:keep?row.files:[],downloadStart:keep?row.downloadStart:null,
       state:'paid',task:null,attempt:(row.attempt||1)+1,retryKey:null,sent:false,
-      failures:0,next:0,missing:0,started:null});
+      failures:0,next:0,missing:0,started:null,retryAt:now()});
     return true;
   }
   // A browser playback error is not proof of missing audio. Recheck on the server.
@@ -264,6 +264,9 @@ export function registerInstant(app,{verify,notify,limit,ip,env=process.env,apiO
       const canPlay=paid&&Date.now()<deadline(row);
       if(req.params.file==='summary')return res.json({expired,...(paid&&!expired?{title:row.song.title,paidAt:row.paidAt}:{})});
       if(!req.params.file)return res.json(!paid?{state:'waiting',count:0}:{
+        ...(['paid','submitting','generating'].includes(row.state)?{
+          elapsedMs:Math.max(0,Date.now()-(row.retryAt||((row.attempt||1)>1&&row.started)||row.paidAt))
+        }:{}),
         state:expired?'expired':row.state,count:canPlay?(row.files?.length||0):0,
         retryKey:eligible(row)?row.retryKey:undefined,delayed:['paid','generating'].includes(row.state)&&!!row.attentionSent,
         title:row.song.title,lyrics:expired?'':row.song.lyrics,until:deadline(row),paidAt:row.paidAt});

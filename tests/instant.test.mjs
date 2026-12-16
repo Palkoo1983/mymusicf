@@ -393,3 +393,37 @@ test('checkout confirmation outage defers generation and retries once recovered'
  await jobs.paid(id,tx);await jobs.tick(id);assert.equal(x.starts(),0);
  now+=301000;await jobs.tick(id);assert.equal(x.starts(),1);assert.equal(x.db.read(id).state,'ready');
 });
+
+test('Studio timers use wall time, resume a paid attempt and stop for terminal states',async()=>{
+ const vm=await import('node:vm');
+ const {englishTemplate}=await import('../studioEnglish.js');
+ const hu=fs.readFileSync(new URL('../instant.html',import.meta.url),'utf8');
+ for(const page of [hu,englishTemplate(hu)]){
+   if(page!==hu){assert.match(page,/Writing your lyrics/);assert.match(page,/Creating your song/);}
+   const src=page.split('<script>')[1].split('</script>')[0].split('\ninit()')[0];
+   const nodes={},clock=new Map();let now=1000000,number=0,state='generating';
+   const element=()=>({children:[],isConnected:true,append(x){this.children.push(x)},replaceChildren(){this.children=[]},classList:{remove(){}}});
+   const ctx={document:{getElementById:id=>nodes[id]??=element(),createElement:element},window:{addEventListener(){}},clearTimeout(){},setTimeout(){},
+    Date:class extends Date{static now(){return now}},
+    setInterval(fn,ms){assert.equal(ms,1000);clock.set(++number,fn);return number;},clearInterval(i){clock.delete(i);},
+    fetch:async()=>Response.json({state,count:0,elapsedMs:65000,title:'Dal'})};
+   vm.runInNewContext(src,ctx);
+   vm.runInContext('lyricClock.start()',ctx);
+   assert.equal(nodes.lyricElapsed.textContent,'00:00');
+   now+=62000;for(const tick of clock.values())tick();
+   assert.equal(nodes.lyricElapsed.textContent,'01:02');
+   vm.runInContext('lyricClock.stop()',ctx);assert.ok(nodes.lyricWait.hidden);
+   assert.equal(clock.size,0);
+   const ticket=id+'.'+'a'.repeat(64);
+   for(state of ['paid','submitting','generating']){
+     await ctx.status(ticket);
+     assert.equal(nodes.songWait.hidden,false);assert.equal(clock.size,1);
+     assert.equal(nodes.songElapsed.textContent,'01:05');
+     now+=1000;for(const tick of clock.values())tick();
+     assert.equal(nodes.songElapsed.textContent,'01:06');
+   }
+   for(state of ['ready','expired','review','retryable','waiting']){
+     await ctx.status(ticket);assert.equal(clock.size,0);assert.ok(nodes.songWait.hidden);
+   }
+ }
+});
