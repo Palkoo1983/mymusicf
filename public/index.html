@@ -509,6 +509,21 @@ html body.gold-theme .vinyl-tabs #studioDisc,html body.gold-theme .vinyl-tabs #s
 #songCompare td strong{font-size:19px}#songCompare .reader{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
 #songCompare p{color:#d8dfeb;font-size:14px}#songCompare a{color:inherit}#songCompare h3{margin:28px auto;text-align:center;color:#ffdd99}
 </style>
+<style>
+#howto #studioGuide{margin:18px auto 28px;border:1px solid #889bb3;border-radius:20px;padding:clamp(14px,2vw,24px);background:linear-gradient(125deg,#243245,#111b29);text-align:center}
+#howto #studioGuide h3,#howto #premiumGuide h3{margin:0;font:700 clamp(20px,3vw,26px)/1.25 system-ui}
+#howto #studioGuide h3,#howto #studioGuide li,#howto #studioGuide li :is(strong,span){color:#eaf2ff!important;text-shadow:none}
+#howto #studioGuide ol{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;max-width:none;counter-reset:guide;padding:0;margin:18px auto}
+#howto #studioGuide li{display:block;position:relative;background:#08121f70;border:1px solid #acbfd544;border-radius:14px;list-style:none;padding:15px;margin:0;text-align:left;font:400 15px/1.5 system-ui;overflow-wrap:anywhere;hyphens:auto}
+#howto #studioGuide li::before{counter-increment:guide;content:counter(guide);display:grid;place-items:center;width:32px;height:32px;border-radius:50%;background:linear-gradient(135deg,#fff,#a2b7d1);color:#122134;font-weight:800}
+#howto #studioGuide strong{display:block;font-size:17px;line-height:1.25;margin:12px 0 7px}
+#howto #studioGuide a,#howto #studioGuide a span{color:#122134!important;text-shadow:none!important}
+#howto #studioGuide a{display:inline-block;background:linear-gradient(160deg,#fff,#adc1d9);padding:12px 22px;border-radius:32px;font-weight:700;text-decoration:none}
+#howto #premiumGuide{text-align:center;margin:24px auto 16px}
+#howto #premiumGuide a{display:inline-block;padding:10px 0;text-underline-offset:4px}
+@media(max-width:950px){#howto #studioGuide ol{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:580px){#howto #studioGuide ol{grid-template-columns:1fr;gap:8px}#howto #studioGuide li{padding:12px 12px 12px 52px;font-size:14px}#howto #studioGuide li::before{position:absolute;left:10px;top:11px}#howto #studioGuide strong{margin:0 0 4px;font-size:16px}}
+</style>
 </head>
 <body class="gold-theme">
   <!-- VIDEO PANEL (méret fix, pozíció JS számolja) -->
@@ -904,6 +919,20 @@ function stopVideo(btn) {
 
 <section class="panel" id="howto" hidden>
   <h2 class="gold-text">Hogyan működik</h2>
+  <div id="studioGuide">
+    <h3>EnZenem Stúdió</h3>
+    <ol>
+      <li><strong><span class="zh">Válassz hangzást</span><span class="ze">Choose a sound</span></strong><span class="zh">Válassz témát, stílust és énekhangot. Ének nélküli zenét is kérhetsz.</span><span class="ze">Pick a theme, style and voice, or choose an instrumental.</span></li>
+      <li><strong><span class="zh">Írd meg a szöveget</span><span class="ze">Shape the lyrics</span></strong><span class="zh">Hozd a saját szöveged, vagy meséld el a történeted. Az AI két szövegötletet is adhat, mindkettőt átírhatod.</span><span class="ze">Bring your own lyrics or tell your story. Get up to two AI drafts and edit either one.</span></li>
+      <li><strong><span class="zh">Nézd át és fizess</span><span class="ze">Review and pay</span></strong><span class="zh">Ellenőrizd a nevek írását és a beállításokat. Sikeres fizetés után indul a dalkészítés.</span><span class="ze">Check names and settings. Production starts once payment is confirmed.</span></li>
+      <li><strong><span class="zh">Hallgasd meg mindkettőt</span><span class="ze">Listen to both</span></strong><span class="zh">Általában 10 percen belül elkészül a két MP3. A linket e-mailben is megkapod. A letöltésre 14 napod van.</span><span class="ze">Both MP3s are usually ready within 10 minutes. We also email you a link. You have 14 days to download them.</span></li>
+    </ol>
+    <a href="/azonnali"><span class="zh">Megnyitom a Stúdiót</span><span class="ze">Open Studio</span> →</a>
+  </div>
+  <div id="premiumGuide">
+    <h3 class="gold-text"><span class="zh">Prémium egyedi dalkészítés</span><span class="ze">Premium custom songs</span></h3>
+    <a href="#order" data-jump="order"><span class="zh">Prémium megrendelés</span><span class="ze">Order a Premium song</span> →</a>
+  </div>
 
   <ol class="gold-text">
     <li><strong class="gold-text">Csomagválasztás</strong> – válaszd ki a kívánt formátumot: <strong>MP3</strong>, <strong>MP4</strong> vagy <strong>WAV</strong>.</li>
@@ -917,7 +946,7 @@ function stopVideo(btn) {
   <div class="note gold-text" style="margin-top:16px;">
     💡 <strong>Fontos tudnivalók:</strong><br><br>
     • <strong>Stílus:</strong> bármilyen műfaj választható – akár 2–3 stílus is keverhető (pl. pop + rap + akusztikus).<br>
-    • <strong>Ének:</strong> férfi, női, gyermek, duett, kórus, gospel vagy akár robot hang is elérhető. Instrumetális változatban is kérheted!<br>
+    • <strong>Ének:</strong> férfi, női, gyermek, duett, kórus, gospel vagy akár robot hang is elérhető. Instrumentális változatban is kérheted!<br>
     • <strong>Nyelv:</strong> bármilyen nyelven kérheted, de a <em>Leírás</em> mezőt mindig az adott nyelven töltsd ki!<br>
     • <strong>Leírás mező:</strong> írd le saját szavaiddal, milyen dalt szeretnél, kinek készül, milyen alkalomra,
       és minél több személyes emléket, részletet, érzelmet adj meg – így lesz igazán egyedi a dalod!
@@ -1370,7 +1399,7 @@ function stopVideo(btn) {
 
   <link rel="stylesheet" href="video-clips.css?v=230">
   <script src="video-clips.js?v=20261109" defer></script>
-  <script src="script.js?v=shared1"></script>
+  <script src="script.js?v=menu2"></script>
 
 <script src="/assets/novabot/novabot.js?v=20261017-chat-hint"></script>
 
@@ -1522,7 +1551,7 @@ document.querySelectorAll('.vinyl-tabs .tab').forEach(btn=>{
 <script src="style-picker.js?v=20261019"></script>
 
 
-<script src="i18n.js?v=shared2"></script>
+<script src="i18n.js?v=guide3"></script>
 
 <dialog id="song-finder" aria-labelledby="finder-title">
   <header><button type="button" class="finder-close">Bezárás ×</button></header>

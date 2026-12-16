@@ -127,7 +127,7 @@
     "Stílus:": "Style:",
     "bármilyen műfaj választható – akár 2–3 stílus is keverhető (pl. pop + rap + akusztikus).": "you can choose any genre — even mix 2–3 styles (for example pop + rap + acoustic).",
     "Ének:": "Vocals:",
-    "férfi, női, gyermek, duett, kórus, gospel vagy akár robot hang is elérhető. Instrumetális változatban is kérheted!": "male, female, child, duet, choir, gospel, or even synthetic/robot vocals are available. You can also request an instrumental version.",
+    "férfi, női, gyermek, duett, kórus, gospel vagy akár robot hang is elérhető. Instrumentális változatban is kérheted!": "male, female, child, duet, choir, gospel, or even synthetic/robot vocals are available. You can also request an instrumental version.",
     "Nyelv:": "Language:",
     "bármilyen nyelven kérheted, de a": "you can request any language, but please fill in the",
     "mezőt mindig az adott nyelven töltsd ki!": "field in the selected language.",
