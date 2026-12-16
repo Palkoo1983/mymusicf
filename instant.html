@@ -154,7 +154,7 @@ progress::-moz-progress-bar{background:var(--metal)}
 <label for="buyer">Számlázási név</label><input id="buyer" maxlength="100" autocomplete="name">
 <label for="address">Számlázási cím</label><input id="address" maxlength="180" placeholder="Irányítószám, település, utca, házszám" autocomplete="billing street-address">
 <label for="email">E-mail-cím a dalhoz és a számlához</label><input type="email" id="email" maxlength="254" autocomplete="email">
-<p>A dalt AI készíti emberi ellenőrzés nélkül, ezért az énekben előfordulhat kiejtési hiba. Mindkét MP3 és énekes dalnál az egyszerű dalszöveg-PDF a készítés kezdetétől 14 napig tölthető le. A Prémium önkéntes garanciája itt nem jár. Hibás teljesítés esetén a törvényes jogaid megmaradnak.</p>
+<p>Fizetés után általában 10 percen belül elkészül mindkét dalváltozat. A dalt AI készíti emberi ellenőrzés nélkül, ezért az énekben előfordulhat kiejtési hiba. Mindkét MP3 és énekes dalnál az egyszerű dalszöveg-PDF a készítés kezdetétől 14 napig tölthető le. A Prémium önkéntes garanciája itt nem jár. Hibás teljesítés esetén a törvényes jogaid megmaradnak.</p>
 <label><input type="checkbox" id="consent"> Elfogadom az <a href="/aszf.html#studio" target="_blank" rel="noopener">ÁSZF-et</a>, és megismertem az <a href="/adatkezeles.html#studio" target="_blank" rel="noopener">adatkezelési tájékoztatót</a>.</label>
 <label><input type="checkbox" id="immediate"> Kifejezetten kérem a digitális tartalom teljesítésének azonnali megkezdését, és tudomásul veszem, hogy a teljesítés megkezdésével elveszítem az elállási jogomat.</label>
 <label><input type="checkbox" id="remember"> A daloldal linkjének megjegyzése ezen a saját eszközön. Közös gépen hagyd üresen.</label>
@@ -233,7 +233,7 @@ const icons=[
 'M12 5a3 3 0 1 1-.01 0M2 6q10 18 20 0M8 14l-2 7h12l-2-7M12 1V2M5 2l1 2M19 2l-1 2'
 ];
 const steps=[
-['Milyen dalt szeretnél?','Válassz egy témát. A részleteket később is megadhatod.',[
+['Milyen dalt szeretnél?','Válassz egy témát. Fizetés után általában 10 percen belül elkészül mindkét dalváltozat.',[
  ['Szerelmes dal','Kettőtök története',0,'Csak veled'],
  ['Születésnap','Személyes köszöntő',1,'Ma téged ünneplünk'],
  ['Családi dal','Szülőknek, gyerekeknek',2,'Hazavár a fény'],
@@ -592,7 +592,7 @@ async function status(ticket){
     if(complete){
       const again=add(box,'button','Új dal készítése');again.type='button';again.onclick=freshStart;
     }
-    const message=add(box,'p','Az EnZenem dolgozik a dalodon. Később is visszatérhetsz ide.');
+    const message=add(box,'p','Az EnZenem dolgozik a dalodon. Fizetés után általában 10 percen belül elkészül mindkét dalváltozat. Később is visszatérhetsz ide.');
     const actions=add(box,'div','');
     const cards=add(box,'div','');cards.id='results';
     if(r.lyrics){
