@@ -1,4 +1,5 @@
 import {voiceSpec,duetPrompt,validDuet} from './studioVoices.js';
+import {chatCompletionModel} from './openaiTextModel.js';
 import {normalizeLyrics} from './public/hungarianLyrics.js';
 import {planSong} from './public/songLength.js';
 import {lyricBudget} from './lyricBudget.js';
@@ -45,7 +46,7 @@ export async function writeLyrics(input, env=process.env, request=fetch,attempts
     const response=await request('https://api.openai.com/v1/chat/completions',{
       method:'POST',signal:AbortSignal.timeout(55000),
       headers:{Authorization:'Bearer '+env.OPENAI_API_KEY,'Content-Type':'application/json'},
-      body:JSON.stringify({model:env.OPENAI_MODEL||'gpt-4.1-mini',max_completion_tokens:3200,messages})
+      body:JSON.stringify({...chatCompletionModel(env.OPENAI_MODEL),max_completion_tokens:3200,messages})
     });
     if(!response.ok){
       if(attempt+1<attempts&&[500,502,503,504].includes(response.status))continue;

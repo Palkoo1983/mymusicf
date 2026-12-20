@@ -11,6 +11,23 @@ test('only approved songs and no caller controlled voice or URL',()=>{
  assert.equal(songInput({...song,voiceId:'x'}).voiceId,undefined);
  assert.equal(songInput({...song,vocal:'instrumental'}).lyrics,'');
 });
+test('the lyrics writer migrates the configured retiring model without changing its API contract',async()=>{
+ const prompts=[];
+ const request=async(url,options)=>{
+   assert.equal(url,'https://api.openai.com/v1/chat/completions');
+   prompts.push(JSON.parse(options.body));
+   return Response.json({choices:[{finish_reason:'stop',message:{content:'ő'.repeat(2300)}}]});
+ };
+ const input={...song,brief:'Anyának'};
+ assert.equal((await writeLyrics(input,{OPENAI_MODEL:' gpt-4.1-mini-2025-04-14 '},request)).length,2300);
+ await writeLyrics(input,{OPENAI_MODEL:'gpt-6.1-terra'},request);
+ assert.equal(prompts[0].model,'gpt-6-luna');
+ assert.equal(prompts[0].reasoning_effort,'none');
+ assert.equal(prompts[0].max_completion_tokens,3200);
+ assert.equal(prompts[1].model,'gpt-6.1-terra');
+ assert.ok(!('reasoning_effort' in prompts[1]));
+ assert.deepEqual(prompts[0].messages,prompts[1].messages);
+});
 test('lyrics length and language',async()=>{
  let calls=0;
  const text=await writeLyrics({...song,brief:'Anyának'},{},async()=>Response.json({choices:[{finish_reason:'stop',message:{content:'ő'.repeat(++calls===1?150:2300)}}]}));
