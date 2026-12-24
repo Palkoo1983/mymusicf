@@ -33,6 +33,11 @@
     .cta{display:inline-flex;align-items:center;min-height:44px;padding:.65rem 1.1rem;border-radius:999px;background:var(--accent);color:#182332;font-weight:780;text-decoration:none}
     .cta:hover{background:#ffe5af}
     .note{color:var(--soft);font-size:.95rem;margin:.75rem 0 0}
+    .sale-offer{display:grid;justify-items:start;gap:.25rem;max-width:22rem;margin:1.15rem 0;padding:1rem 1.25rem;border:1px solid #9a8459;border-radius:1rem;background:#25354b}
+    .sale-badge{color:#292012;background:var(--accent);border-radius:999px;padding:.2rem .7rem;font-weight:800;font-size:.85rem}
+    .sale-offer del{color:var(--soft);text-decoration:line-through;text-decoration-thickness:2px}
+    .sale-offer strong{font:800 clamp(2rem,6vw,2.7rem)/1.15 system-ui;color:var(--accent);letter-spacing:-.04em}
+    .sale-offer small{color:var(--soft)}
     section{margin-bottom:clamp(2rem,5vw,3.8rem)}
     .steps{list-style:none;padding:0;margin:0;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:.8rem}
     .steps li{background:var(--card);border:1px solid var(--line);border-radius:1rem;padding:1rem;overflow-wrap:anywhere}
@@ -61,8 +66,8 @@
       <p class="eyebrow">EnZenem Stúdió</p>
       <h1 id="studio-cim">A te történetedből saját dal</h1>
       <p class="lead">Egy becenév, egy közös emlék vagy egy mondat, amit régóta szeretnél kimondani. A Stúdióban te adod az ötletet és választod meg a hangzást. Az AI elkészíti a dalod két változatát.</p>
+      <div class="sale-offer"><span class="sale-badge">Akció · 40% kedvezmény</span><del>7 000 Ft</del><strong>4 200 Ft</strong><small>Visszavonásig érvényes. Két letölthető MP3-változat.</small></div>
       <a class="cta" href="/azonnali">Megnyitom a Stúdiót <span aria-hidden="true">&nbsp;→</span></a>
-      <p class="note"><s>7 000 Ft</s> · <strong>4 200 Ft</strong> · 40% kedvezmény visszavonásig. Két letölthető MP3-változat.</p>
     </section>
     <section aria-labelledby="studio-lepesek">
       <h2 id="studio-lepesek">Így készül el a dalod</h2>

@@ -455,7 +455,7 @@ document.addEventListener('DOMContentLoaded', () => {
     premium: 30000  // WAV
   };
 
-  const formatFt = (n) => (Number(n)||0).toLocaleString('hu-HU') + ' Ft';
+  const formatFt = (n) => document.documentElement.lang === 'en' ? (Number(n)||0).toLocaleString('en-GB') + ' HUF' : String(Number(n)||0).replace(/\B(?=(\d{3})+(?!\d))/g,' ') + ' Ft';
 
   window.enzFullPrice = () => (basePrices[pkgSel.value] || 0) + Number(hiddenExtra.value || 0);
   window.addEventListener('wheel-change', updatePriceLabel);
@@ -470,8 +470,8 @@ document.addEventListener('DOMContentLoaded', () => {
     if(top)top.textContent=discount?(en?'With discount · ':'Kedvezménnyel · ')+formatFt(total)+discount:'';
     const show=n=>formatFt(wheel?.quote(n)??n)+discount;
     const amounts=[basePrices.basic,basePrices.video,basePrices.premium];
-    const campaign=document.querySelector('.sale-campaign-prices');
-    if(campaign)campaign.textContent=[en?'Studio':'Stúdió',en?'Premium MP3':'Prémium MP3','MP4','WAV'].map((name,i)=>name+' · '+formatFt(wheel?.quote([4200,...amounts][i])??[4200,...amounts][i])).join('  /  ')+discount;
+    const campaignAmounts=[4200,...amounts];
+    document.querySelectorAll('.sale-campaign-prices .sale-price-now').forEach((el,i)=>{if(campaignAmounts[i])el.textContent=show(campaignAmounts[i]);});
     document.querySelectorAll('#pricing .package .new-price').forEach((el,i)=>{if(amounts[i])el.textContent=show(amounts[i]);});
     const tags=document.querySelectorAll('#songCompare .choices b');
     if(tags.length===2){

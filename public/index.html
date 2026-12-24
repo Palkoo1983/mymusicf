@@ -508,6 +508,20 @@ html body.gold-theme .vinyl-tabs #studioDisc,html body.gold-theme .vinyl-tabs #s
 #songCompare th:first-child{text-align:left;width:38%}#songCompare tr>:nth-child(2){color:#e2edff;background:#b9daff0c}#songCompare tr>:last-child{color:#ffdc91;background:#ffca500c}
 #songCompare td strong{font-size:19px}#songCompare .reader{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
 #songCompare p{color:#d8dfeb;font-size:14px}#songCompare a{color:inherit}#songCompare h3{margin:28px auto;text-align:center;color:#ffdd99}
+
+/* Az akciós árak egységes, könnyen olvasható hierarchiája. */
+html body .sale-campaign .sale-campaign-prices{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:16px 0 12px}
+html body .sale-campaign .sale-price-tile{min-width:0;display:grid;align-content:start;gap:4px;padding:12px 10px;text-align:center;border:1px solid #665333;border-radius:12px;background:#100e0b}
+html body .sale-campaign .sale-price-label{font:650 clamp(12px,1.8vw,15px)/1.3 system-ui;color:#f6f0e4;-webkit-text-fill-color:#f6f0e4}
+html body .sale-campaign .sale-price-old,html body #songCompare .sale-price-old,html body #pricing .card .old-price{display:block;color:#d0c7b3!important;-webkit-text-fill-color:#d0c7b3!important;text-decoration:line-through!important;text-decoration-thickness:2px!important;font:500 15px/1.35 system-ui!important}
+html body .sale-campaign .sale-price-now,html body #songCompare .choices b,html body #pricing .card .new-price{display:block;color:#f9dd93!important;-webkit-text-fill-color:#f9dd93!important;font:800 clamp(24px,4vw,36px)/1.15 system-ui!important;letter-spacing:-.035em;overflow-wrap:normal}
+html body .sale-campaign .sale-price-now{font-size:clamp(20px,3vw,30px)!important}
+html body #songCompare .sale-price-stack{display:grid;gap:5px;margin-top:auto;width:100%}
+html body #songCompare .sale-price-stack b{margin:0}
+html body #pricing .card .promo-price-stack{display:grid;gap:5px;margin:10px 0 16px}
+html body #pricing .sale-discount-badge{align-self:start;justify-self:start;display:inline-block;background:#f4d492;color:#2b210e!important;-webkit-text-fill-color:#2b210e!important;border-radius:999px;padding:4px 10px;font:800 13px/1.3 system-ui;letter-spacing:.025em}
+html body #pricing .promo-banner{font-size:clamp(18px,3vw,24px)!important;font-weight:800;border-color:#d4af37!important}
+@media(max-width:640px){html body .sale-campaign .sale-campaign-prices{grid-template-columns:repeat(2,minmax(0,1fr))}html body #songCompare .choices b{font-size:clamp(20px,5.6vw,27px)!important}html body .sale-campaign .sale-price-tile{padding:10px 6px}}
 </style>
 <style>
 #howto #studioGuide{margin:18px auto 28px;border:1px solid #889bb3;border-radius:20px;padding:clamp(14px,2vw,24px);background:linear-gradient(125deg,#243245,#111b29);text-align:center}
@@ -680,7 +694,12 @@ function stopVideo(btn) {
       <div class="sale-campaign-card">
         <h2 class="gold-text">Akció – 40% kedvezmény</h2>
         <p>Stúdió és Prémium dalrendelésekre. Az akció visszavonásig érvényes.</p>
-        <p class="sale-campaign-prices">Stúdió: 4 200 Ft · Prémium MP3: 9 000 Ft · MP4: 18 000 Ft · WAV: 30 000 Ft</p>
+        <div class="sale-campaign-prices">
+          <div class="sale-price-tile"><span class="sale-price-label"><span class="zh">Stúdió</span><span class="ze">Studio</span></span><del class="sale-price-old"><span class="zh">7 000 Ft</span><span class="ze">7,000 HUF</span></del><span class="sale-price-now"><span class="zh">4 200 Ft</span><span class="ze">4,200 HUF</span></span></div>
+          <div class="sale-price-tile"><span class="sale-price-label"><span class="zh">Prémium MP3</span><span class="ze">Premium MP3</span></span><del class="sale-price-old"><span class="zh">15 000 Ft</span><span class="ze">15,000 HUF</span></del><span class="sale-price-now"><span class="zh">9 000 Ft</span><span class="ze">9,000 HUF</span></span></div>
+          <div class="sale-price-tile"><span class="sale-price-label"><span class="zh">MP4</span><span class="ze">MP4</span></span><del class="sale-price-old"><span class="zh">30 000 Ft</span><span class="ze">30,000 HUF</span></del><span class="sale-price-now"><span class="zh">18 000 Ft</span><span class="ze">18,000 HUF</span></span></div>
+          <div class="sale-price-tile"><span class="sale-price-label"><span class="zh">WAV</span><span class="ze">WAV</span></span><del class="sale-price-old"><span class="zh">50 000 Ft</span><span class="ze">50,000 HUF</span></del><span class="sale-price-now"><span class="zh">30 000 Ft</span><span class="ze">30,000 HUF</span></span></div>
+        </div>
         <a class="sale-campaign-link" href="#pricing" data-jump="pricing">Megnézem a csomagokat</a>
       </div>
     </aside>
@@ -877,8 +896,8 @@ function stopVideo(btn) {
     <section class="panel" id="pricing">
       <h2 class="gold-text">Árak &amp; Csomagok</h2><div id="songCompare">
 <div class="choices">
-<a href="/azonnali"><small><span class="zh">TE ALKOTSZ</span><span class="ze">CREATE IT YOURSELF</span></small><strong>EnZenem Stúdió</strong><span class="zh">Alkosd meg a saját dalod AI segítségével.</span><span class="ze">Create your own song with AI.</span><b>4 200 Ft</b><em><span class="zh">Dalalkotás</span><span class="ze">Open Studio</span> →</em></a>
-<a href="#order" data-jump="order"><small><span class="zh">RÁNK BÍZOD</span><span class="ze">LEAVE IT TO US</span></small><strong><span class="zh">Prémium</span><span class="ze">Premium</span></strong><span class="zh">Egyedi dalkészítés, személyes odafigyeléssel.</span><span class="ze">A bespoke song with a personal touch.</span><b><span class="zh">9 000 Ft-tól</span><span class="ze">From 9 000 Ft</span></b><em><span class="zh">Megrendelem</span><span class="ze">Order now</span> →</em></a>
+<a href="/azonnali"><small><span class="zh">TE ALKOTSZ</span><span class="ze">CREATE IT YOURSELF</span></small><strong>EnZenem Stúdió</strong><span class="zh">Alkosd meg a saját dalod AI segítségével.</span><span class="ze">Create your own song with AI.</span><div class="sale-price-stack"><span class="sale-discount-badge">−40%</span><del class="sale-price-old"><span class="zh">7 000 Ft</span><span class="ze">7,000 HUF</span></del><b><span class="zh">4 200 Ft</span><span class="ze">4,200 HUF</span></b></div><em><span class="zh">Dalalkotás</span><span class="ze">Open Studio</span> →</em></a>
+<a href="#order" data-jump="order"><small><span class="zh">RÁNK BÍZOD</span><span class="ze">LEAVE IT TO US</span></small><strong><span class="zh">Prémium</span><span class="ze">Premium</span></strong><span class="zh">Egyedi dalkészítés, személyes odafigyeléssel.</span><span class="ze">A bespoke song with a personal touch.</span><div class="sale-price-stack"><span class="sale-discount-badge">−40%</span><del class="sale-price-old"><span class="zh">15 000 Ft-tól</span><span class="ze">From 15,000 HUF</span></del><b><span class="zh">9 000 Ft-tól</span><span class="ze">From 9,000 HUF</span></b></div><em><span class="zh">Megrendelem</span><span class="ze">Order now</span> →</em></a>
 </div>
 <table><thead><tr><th><span class="zh">Mit kapsz?</span><span class="ze">Included</span></th><th>Stúdió</th><th><span class="zh">Prémium</span><span class="ze">Premium</span></th></tr></thead><tbody><tr><th scope="row"><span class="zh">Két dalváltozat</span><span class="ze">Two versions</span></th><td><strong aria-hidden="true">✓</strong><span class="reader"><span class="zh">Igen</span><span class="ze">Yes</span></span></td><td><strong aria-hidden="true">✓</strong><span class="reader"><span class="zh">Igen</span><span class="ze">Yes</span></span></td></tr><tr><th scope="row"><span class="zh">Dalszöveg</span><span class="ze">Lyrics</span></th><td><span class="zh">Saját vagy AI</span><span class="ze">Your own or AI</span></td><td><span class="zh">Gyakorlott dalszövegíró</span><span class="ze">Experienced lyricist</span></td></tr><tr><th scope="row"><span class="zh">Zene</span><span class="ze">Music</span></th><td>AI</td><td><span class="zh">Alkotói csapat + AI</span><span class="ze">Creative team + AI</span></td></tr><tr><th scope="row"><span class="zh">Hangzás</span><span class="ze">Sound</span></th><td><span class="zh">Jó minőségű AI-zene</span><span class="ze">Good quality AI music</span></td><td><span class="zh">Profi hangzás</span><span class="ze">Professional sound</span></td></tr><tr><th scope="row"><span class="zh">Kiejtés</span><span class="ze">Pronunciation</span></th><td><span class="zh">Előfordulhat kiejtési hiba</span><span class="ze">Words may be mispronounced</span></td><td><span class="zh">Ellenőrizzük és javítjuk</span><span class="ze">Checked and corrected by our team</span></td></tr><tr><th scope="row"><span class="zh">Emberi ellenőrzés</span><span class="ze">Human review</span></th><td><strong aria-hidden="true">×</strong><span class="reader"><span class="zh">Nem</span><span class="ze">No</span></span></td><td><strong aria-hidden="true">✓</strong><span class="reader"><span class="zh">Igen</span><span class="ze">Yes</span></span></td></tr><tr><th scope="row">MP3</th><td><strong aria-hidden="true">✓</strong><span class="reader"><span class="zh">Igen</span><span class="ze">Yes</span></span></td><td><strong aria-hidden="true">✓</strong><span class="reader"><span class="zh">Igen</span><span class="ze">Yes</span></span></td></tr><tr><th scope="row"><span class="zh">Feliratos MP4</span><span class="ze">Lyric video · MP4</span></th><td><strong aria-hidden="true">×</strong><span class="reader"><span class="zh">Nem</span><span class="ze">No</span></span></td><td><strong aria-hidden="true">✓</strong><span class="reader"><span class="zh">Igen</span><span class="ze">Yes</span></span></td></tr><tr><th scope="row"><span class="zh">Stúdióminőségű WAV</span><span class="ze">Studio WAV</span></th><td><strong aria-hidden="true">×</strong><span class="reader"><span class="zh">Nem</span><span class="ze">No</span></span></td><td><strong aria-hidden="true">✓</strong><span class="reader"><span class="zh">Igen</span><span class="ze">Yes</span></span></td></tr><tr><th scope="row"><span class="zh">Dalszöveg PDF</span><span class="ze">Lyrics PDF</span></th><td><span class="zh">Egyszerű</span><span class="ze">Simple</span></td><td><span class="zh">Képeslap stílusú</span><span class="ze">Gift design</span></td></tr><tr><th scope="row"><span class="zh">Elkészítési idő</span><span class="ze">Delivery time</span></th><td><span class="zh">Fizetés után pár perc</span><span class="ze">A few minutes after payment</span></td><td><span class="zh">6 / 24 / 48 óra</span><span class="ze">6 / 24 / 48 h</span></td></tr><tr><th scope="row"><span class="zh">100% pénzvisszafizetési garancia¹</span><span class="ze">100% money-back guarantee¹</span></th><td><strong aria-hidden="true">×</strong><span class="reader"><span class="zh">Nem</span><span class="ze">No</span></span></td><td><strong aria-hidden="true">✓</strong><span class="reader"><span class="zh">Igen</span><span class="ze">Yes</span></span></td></tr></tbody></table>
 <p><span class="zh"><strong>Fontos, hogy egy különleges név szépen szóljon?</strong> A Prémium csomagban mindkét dalváltozatot végighallgatjuk. Ha egy szó furcsán hangzik, a jelentést megőrizve átírjuk a sort, majd újra meghallgatjuk.</span><span class="ze"><strong>Want a special name to sound just right?</strong> With Premium, we listen to both versions from start to finish. If a word sounds off, we rephrase the line without changing its meaning and listen again.</span></p>
@@ -892,21 +911,21 @@ function stopVideo(btn) {
           <h3 class="gold-text">MP3</h3><p class="bundle-included">2 dalváltozat + PDF-dalszöveg</p>
           <p class="gold-text">Magas minőségű, univerzális zenei formátum. Minden eszközön lejátszható.</p>
           <p class="price gold-text">Alap csomag</p>
-          <p class="gold-text"><span class="old-price gold-text">15 000 Ft</span> → <span class="new-price gold-text">9 000 Ft</span><br/><span class="promo-note gold-text">Akció — 40%</span></p>
+          <p class="gold-text promo-price-stack"><span class="sale-discount-badge">−40%</span><del class="old-price gold-text"><span class="zh">15 000 Ft</span><span class="ze">15,000 HUF</span></del><span class="new-price gold-text"><span class="zh">9 000 Ft</span><span class="ze">9,000 HUF</span></span></p>
           <button type="button" class="song-package-button">Megrendelés</button>
         </div>
         <div class="card package" data-package="mp4">
           <h3 class="gold-text">MP4</h3><p class="bundle-included">2 dalváltozat + PDF-dalszöveg</p>
           <p class="gold-text">Egyszerű, ízléses, statikus <em class="gold-text">videóklip</em> a zenéhez, felirattal.</p>
           <p class="price gold-text">Videó csomag</p>
-          <p class="gold-text"><span class="old-price gold-text">30 000 Ft</span> → <span class="new-price gold-text">18 000 Ft</span><br/><span class="promo-note gold-text">Akció — 40%</span></p>
+          <p class="gold-text promo-price-stack"><span class="sale-discount-badge">−40%</span><del class="old-price gold-text"><span class="zh">30 000 Ft</span><span class="ze">30,000 HUF</span></del><span class="new-price gold-text"><span class="zh">18 000 Ft</span><span class="ze">18,000 HUF</span></span></p>
           <button type="button" class="song-package-button">Megrendelés</button>
         </div>
         <div class="card package" data-package="wav">
           <h3 class="gold-text">WAV</h3><p class="bundle-included">2 dalváltozat + PDF-dalszöveg</p>
           <p class="gold-text">Stúdióminőség, veszteségmentes hang. Ajánlott hangtechnikához.</p>
           <p class="price gold-text">Prémium csomag</p>
-          <p class="gold-text"><span class="old-price gold-text">50 000 Ft</span> → <span class="new-price gold-text">30 000 Ft</span><br/><span class="promo-note gold-text">Akció — 40%</span></p>
+          <p class="gold-text promo-price-stack"><span class="sale-discount-badge">−40%</span><del class="old-price gold-text"><span class="zh">50 000 Ft</span><span class="ze">50,000 HUF</span></del><span class="new-price gold-text"><span class="zh">30 000 Ft</span><span class="ze">30,000 HUF</span></span></p>
           <button type="button" class="song-package-button">Megrendelés</button>
         </div>
       </div>
@@ -1404,7 +1423,7 @@ function stopVideo(btn) {
 
   <link rel="stylesheet" href="video-clips.css?v=20261224-sale">
   <script src="video-clips.js?v=20261109" defer></script>
-  <script src="script.js?v=20261224-sale"></script>
+  <script src="script.js?v=20261224-pricevisual"></script>
 
 <script src="/assets/novabot/novabot.js?v=menu3"></script>
 
