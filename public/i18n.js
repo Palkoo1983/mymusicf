@@ -52,7 +52,7 @@
     "óra között leadott megrendelések esetén lehetséges!": ".",
     "Biztonságos fizetés: Visa / MasterCard – hivatalos VIVA WALLET": "Secure payment: Visa / MasterCard – official VIVA WALLET",
     "terminál.": "terminal.",
-    "Prémium: garantált, egyedi zeneszám és kézbesítési idő vagy": "Guaranteed unique song and delivery time, or",
+    "Prémium: garantált, egyedi zeneszám és kézbesítési idő vagy": "Premium: guaranteed unique song and delivery time, or",
     "100% pénzvisszatérítés!": "100% money-back guarantee!",
     "Az elkészült dalodat": "You will receive your finished song by",
     "email-ben": "email",
@@ -72,7 +72,7 @@
     "Visszajelzések görgethető lista": "Scrollable reviews list",
     "GYIK": "FAQ",
     "Mennyi idő alatt készül el a dal?": "How long does it take to make the song?",
-    "Alapból 48 órán belül készül el, de kérhetsz 24 órás vagy 6 órás kézbesítést is (felárért).": "Standard delivery is within 48 hours, but you can also choose 24-hour or 6-hour delivery for an extra fee.",
+    "A Prémium dal alapból 48 órán belül készül el; 24 vagy 6 órás kézbesítést felárért kérhetsz. A Stúdióban sikeres fizetés után általában 10 percen belül elkészül mindkét dalváltozat, de az elkészítési idő változhat.": "Premium songs are delivered within 48 hours as standard; 24-hour or 6-hour delivery is available for an extra fee. In Studio, both versions are usually ready within 10 minutes after successful payment, though processing time can vary.",
     "Mit kell megadnom a rendelésnél?": "What do I need to provide when ordering?",
     "Pár mondat is elég: kinek szól a dal, milyen alkalomra készül, milyen stílusban szeretnéd, és milyen hangulatot kérsz. Minél több sztorit írsz, annál személyesebb lesz.": "A few sentences are enough: who the song is for, the occasion, the style, and the mood you want. The more stories you share, the more personal the result will be.",
     "Lehet-e név nélkül dalt kérni?": "Can I order a song without using names?",
@@ -301,7 +301,7 @@
   "EnZenem Stúdió – alkoss saját dalt": "EnZenem Studio – create your own song",
   "Te választod a témát, a stílust és az énekhangot. Hozhatsz saját szöveget vagy kérhetsz szerkeszthető AI-vázlatot. A dal emberi ellenőrzés nélkül, fizetés után általában pár perc alatt készül el. Két MP3-változatot kapsz, énekes dalnál egyszerű dalszöveg-PDF-fel.": "Choose the theme, style and voice. Bring your own lyrics or request an editable AI draft. The song is created without human review, usually within a few minutes after payment. You receive two MP3 versions and a simple lyrics PDF for vocal songs.",
   "Prémium kézbesítés:": "Premium delivery:",
-  "A Prémium két dalváltozatát és a PDF-dalszöveget": "Both Premium song versions and the PDF lyrics",
+  "A Prémium két dalváltozatát és a PDF-dalszöveget": "You will receive both Premium song versions and the PDF lyrics by",
   "🎵 A Prémium dalok hossza általában": "🎵 Premium songs are usually",
   "A Prémium csomagnál személyesen átnézzük a történetedet. A dalszöveget AI segítségével, saját alkotói elképzeléseink és a te kéréseid alapján alakítjuk és szerkesztjük. A zenei instrukciókat mi állítjuk össze, az elkészült változatokat meghallgatjuk és kiválasztjuk. A Stúdióban te irányítod a folyamatot, a dalod automatikusan készül.": "With Premium, we personally review your story. With AI assistance, we shape and edit the lyrics using our creative ideas and your requests. We write the musical instructions, listen to the results and select the versions. In Studio you direct the process and your song is made automatically.",
   "Minden csomagban benne van": "Included in every package",
@@ -329,6 +329,18 @@
 });
 
   Object.assign(EXACT_EN, {"A rendelésedet fogadtuk. Két dalváltozatot és PDF-dalszöveget kapsz a választott kézbesítési időn belül.": "Your order has been received. You will receive two song versions and PDF lyrics within your selected delivery time.", "Kapcsolódás a fizetési rendszerhez...": "Connecting to the payment system...", "Átirányítás a fizetési oldalra...": "Redirecting to checkout...", "A leírás hossza 120 és 4000 karakter között lehet.": "The description must contain between 120 and 4000 characters."});
+  Object.assign(EXACT_EN, {
+  "Személyesen megírt dalszöveg, AI-val készített zene, emberi odafigyelés.": "Personally written lyrics, AI-created music, human care.",
+  "Nézd meg, milyen hatást váltott ki egy saját dalunk:": "See the reaction to one of our songs:",
+  "EnZenem – ügyfélvideó – YouTube": "EnZenem – customer video – YouTube",
+  "MÁSIK SZOLGÁLTATÁSOM": "MY OTHER SERVICE",
+  "MIKROFIN · VÁLLALATI FINANSZÍROZÁS": "MIKROFIN · BUSINESS FINANCING",
+  "A vállalkozásod következő lépéséhez is van segítség.": "Help with the next step for your business, too.",
+  "Vállalkozóként finanszírozást keresel? A Mikrofin oldalamon mikrohitel- és banki finanszírozási lehetőségekkel, ingyenes előszűréssel és személyes segítséggel várlak.": "Looking for financing for your business? On my Mikrofin website, I offer microloan and bank financing options, free initial screening and personal support.",
+  "Megnézem a finanszírozási lehetőségeket ↗": "Explore financing options ↗",
+  "Új lapon nyílik meg": "Opens in a new tab"
+});
+
   const DYNAMIC_RULES = [
     [/^Megrendelés\s*–\s*(.+)$/i, m => `Order – ${m[1].replace(/Ft/g,'HUF')}`],
     [/^6 óra \(\+6 500 Ft\) – csak 08:00–20:00 között$/i, () => '6 hours (+6,500 HUF) – only between 08:00 and 20:00'],

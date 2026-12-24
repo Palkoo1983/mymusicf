@@ -531,7 +531,7 @@ html body #pricing .promo-banner{font-size:clamp(18px,3vw,24px)!important;font-w
 #howto #studioGuide li{display:block;position:relative;background:#08121f70;border:1px solid #acbfd544;border-radius:14px;list-style:none;padding:15px;margin:0;text-align:left;font:400 15px/1.5 system-ui;overflow-wrap:anywhere;hyphens:auto}
 #howto #studioGuide li::before{counter-increment:guide;content:counter(guide);display:grid;place-items:center;width:32px;height:32px;border-radius:50%;background:linear-gradient(135deg,#fff,#a2b7d1);color:#122134;font-weight:800}
 #howto #studioGuide strong{display:block;font-size:17px;line-height:1.25;margin:12px 0 7px}
-#howto #studioGuide a,#howto #studioGuide a span{color:#122134!important;text-shadow:none!important}
+#howto #studioGuide a,#howto #studioGuide a span{color:#122134!important;-webkit-text-fill-color:#122134!important;text-shadow:none!important}
 #howto #studioGuide a{display:inline-block;background:linear-gradient(160deg,#fff,#adc1d9);padding:12px 22px;border-radius:32px;font-weight:700;text-decoration:none}
 #howto #premiumGuide{text-align:center;margin:24px auto 16px}
 #howto #premiumGuide a{display:inline-block;padding:10px 0;text-underline-offset:4px}
@@ -809,7 +809,7 @@ function stopVideo(btn) {
         <span class="faq-icon" aria-hidden="true">+</span>
       </button>
       <div class="faq-a" hidden>
-        <p>Alapból 48 órán belül készül el, de kérhetsz 24 órás vagy 6 órás kézbesítést is (felárért).</p>
+        <p>A Prémium dal alapból 48 órán belül készül el; 24 vagy 6 órás kézbesítést felárért kérhetsz. A Stúdióban sikeres fizetés után általában 10 percen belül elkészül mindkét dalváltozat, de az elkészítési idő változhat.</p>
       </div>
     </div>
 
@@ -1575,7 +1575,7 @@ document.querySelectorAll('.vinyl-tabs .tab').forEach(btn=>{
 <script src="style-picker.js?v=20261019"></script>
 
 
-<script src="i18n.js?v=20261224-sale-billing"></script>
+<script src="i18n.js?v=20261224-ui-review"></script>
 
 <dialog id="song-finder" aria-labelledby="finder-title">
   <header><button type="button" class="finder-close">Bezárás ×</button></header>
