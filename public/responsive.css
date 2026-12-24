@@ -127,7 +127,7 @@ html body.gold-theme .vinyl-tabs button.tab.active,
 html body.gold-theme .vinyl-tabs button.tab:hover { border-color: #edcf83 !important; }
 html body.gold-theme .vinyl-tabs button.tab::before { display: none !important; }
 html body.gold-theme .vinyl-tabs .clip-new { position: absolute; top: 0; right: -2px; z-index: 6; }
-html body.gold-theme main > :is(.panel,.bundle-hero,.christmas-campaign,.seo-block) {
+html body.gold-theme main > :is(.panel,.bundle-hero,.sale-campaign,.seo-block) {
   box-sizing: border-box; width: 100%; max-width: none !important;
   margin: 0 0 24px !important; scroll-margin-top: 16px;
 }

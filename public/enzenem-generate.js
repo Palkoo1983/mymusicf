@@ -4,6 +4,13 @@
   let IN_FLIGHT = false;
   const form = document.getElementById('orderForm');
   if(!form) return;
+  const countryField=form.elements.namedItem('billing_country'), postcodeField=form.elements.namedItem('billing_postcode');
+  function syncPostcode(){ if(countryField&&postcodeField)postcodeField.required=!countryField.value.trim(); }
+  countryField?.addEventListener('input',syncPostcode);
+  countryField?.addEventListener('change',syncPostcode);
+  form.addEventListener('reset',()=>setTimeout(syncPostcode,0));
+  window.addEventListener('pageshow',syncPostcode);
+  syncPostcode();
 
   // Inline feedback banner
   let feedback = document.getElementById('order-feedback');
@@ -43,6 +50,7 @@
       ? await r.json().catch(()=>({}))
       : await r.text().catch(()=>'');
     if (payload?.code === 'DRAW_INVALID') { window.EnzWheel?.forget(); return { expired:true }; }
+    if (payload?.code === 'PRICE_CHANGED') return { priceChanged:true };
     if(!r.ok) throw new Error(typeof payload === 'string' ? payload : (payload.message || payload.error || 'Request failed'));
     return payload || {};
   }
@@ -58,10 +66,21 @@ form.addEventListener('submit', async (e) => {
     return;
   }
   IN_FLIGHT = true;
+  const uiLanguage = window.EnzI18n?.getLanguage() || 'hu';
+  let billing, invoiceAddress;
+  try {
+    const {readBillingFields,formatBillingAddress} = await import('/billingAddress.js?v=1');
+    billing = readBillingFields(form);
+    invoiceAddress = formatBillingAddress(billing,300,uiLanguage);
+  } catch (error) {
+    IN_FLIGHT = false;
+    showFeedback(error.message, false);
+    return;
+  }
 
   const fd = new FormData(form);
   const data = {
-    ui_language: window.EnzI18n?.getLanguage() || 'hu',
+    ui_language: uiLanguage,
     title: (fd.get('title') || '').toString(),
     _hp: (fd.get('_hp') || '').toString(),
     email: (form.querySelector('[name=email]') || {}).value || '',
@@ -78,7 +97,8 @@ form.addEventListener('submit', async (e) => {
   invoice_company: !!(form.querySelector('[name=invoice_company]') || {}).checked,
   invoice_company_name: (form.querySelector('[name=invoice_company_name]') || {}).value || '',
   invoice_vat_number: (form.querySelector('[name=invoice_vat_number]') || {}).value || '',
-  invoice_address: (form.querySelector('[name=invoice_address]') || {}).value || ''
+  invoice_address: invoiceAddress,
+  ...billing
   };
 
   const wheel = window.EnzWheel;
@@ -101,7 +121,9 @@ form.addEventListener('submit', async (e) => {
     // 🟢 2️⃣ Fizetési folyamat indítása
   const res = await postJSON('/api/payment/create', data);
 
-if (res.expired || (data.wheelToken && data.quotedTotal !== res.total)) {
+if (res.priceChanged) {
+  showFeedback(document.documentElement.lang==='en'?'The price has changed. Reload the page; no payment was started.':'Az ár megváltozott. Frissítsd az oldalt! Fizetés nem indult.',false);
+} else if (res.expired || data.quotedTotal !== res.total) {
   showFeedback('A kedvezmény már nem érvényes. Fizetés nem indult. Ellenőrizd az árat!',false);
 } else if (res.payUrl) {
   showFeedback('Átirányítás a fizetési oldalra...', true);
@@ -114,7 +136,7 @@ if (res.expired || (data.wheelToken && data.quotedTotal !== res.total)) {
 
   } catch (err) {
     console.error('VPOS create failed:', err);
-    showFeedback(/^Add meg a (teljes számlázási|cég adószámát)/.test(err.message) ? err.message : 'Hiba történt a fizetés indításakor.', false);
+    showFeedback(/^(Add meg a (teljes számlázási|cég adószámát)|Enter your full billing address)/.test(err.message) ? err.message : 'Hiba történt a fizetés indításakor.', false);
   } finally {
     if (submitBtn) {
       submitBtn.disabled = false;

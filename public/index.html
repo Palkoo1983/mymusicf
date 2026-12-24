@@ -75,7 +75,7 @@
     "@type": "Offer",
     "url": "https://www.enzenem.hu/#order",
     "priceCurrency": "HUF",
-    "price": "7500",
+    "price": "9000",
     "availability": "https://schema.org/InStock"
   }
 }
@@ -171,7 +171,7 @@ html { will-change: scroll-position; }
 </script>
 
   <!-- FŐ CSS -->
-  <link rel="stylesheet" href="style.css?v=20261109-common-vinyl" />
+  <link rel="stylesheet" href="style.css?v=20261224-sale" />
 
   <!-- GOLD UI FIXES + mostani patchek -->
   <style id="gold-ui-fixes">
@@ -396,10 +396,10 @@ html body #order .examples .chip:focus {
     color: inherit;
   }
 </style>
-<link rel="stylesheet" href="bundle.css?v=20261017">
+<link rel="stylesheet" href="bundle.css?v=20261224-sale">
 <link rel="stylesheet" href="order-design.css?v=20261019">
-<link rel="stylesheet" href="site-design.css?v=20261019-all-tabs">
-<link rel="stylesheet" href="responsive.css?v=20261109-common-vinyl">
+<link rel="stylesheet" href="site-design.css?v=20261224-sale">
+<link rel="stylesheet" href="responsive.css?v=20261224-sale">
 <script src="media-lite.js?v=20261109" defer></script>
 <link rel="stylesheet" href="/cross-service.css?v=20261109">
 <style>
@@ -472,7 +472,7 @@ html body.gold-theme .topbar .brand #record-wheel img {
 #song-finder a { color: #ffe0a2; min-height: 44px; display: flex; align-items: center; }
 #song-finder a.bundle-cta { color: #18130a; justify-content: center; }
 </style>
-<script src="/wheel-state.js?v=1" defer></script>
+<script src="/wheel-state.js?v=2" defer></script>
 <script src="/song-finder.js?v=menu3" defer></script>
 <style>
 .musical-premiere { box-sizing:border-box; width:min(100%, 68rem); margin:0 auto 1rem; padding:.9rem clamp(.9rem,3vw,2rem); display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:.7rem 1.4rem; border:1px solid #b89052; border-radius:14px; background:linear-gradient(110deg,#161725,#312438); color:#fff3dd; }
@@ -676,28 +676,23 @@ function stopVideo(btn) {
       <button id="open-song-finder" type="button">Dalajánló megnyitása</button>
       <p class="bundle-small">48 órás alapkézbesítés · 24 vagy 6 óra felárért · Biztonságos bankkártyás fizetés</p>
     </section>
-    <aside class="christmas-campaign" aria-label="Karácsonyi akció és nyereményjáték">
-      <div class="christmas-campaign-card">
-        <h2 class="gold-text">Karácsonyi akció – 50% kedvezmény</h2>
-        <p>Ajándékozz személyre szabott dalt féláron! Az akció visszavonásig érvényes.</p>
-        <p class="christmas-campaign-prices">MP3: 7 500 Ft · MP4: 15 000 Ft · WAV: 25 000 Ft</p>
-        <a class="christmas-campaign-link" href="#pricing" data-jump="pricing">Megnézem a csomagokat</a>
+    <aside class="sale-campaign" aria-label="Akció – 40% kedvezmény">
+      <div class="sale-campaign-card">
+        <h2 class="gold-text">Akció – 40% kedvezmény</h2>
+        <p>Stúdió és Prémium dalrendelésekre. Az akció visszavonásig érvényes.</p>
+        <p class="sale-campaign-prices">Stúdió: 4 200 Ft · Prémium MP3: 9 000 Ft · MP4: 18 000 Ft · WAV: 30 000 Ft</p>
+        <a class="sale-campaign-link" href="#pricing" data-jump="pricing">Megnézem a csomagokat</a>
       </div>
-      <details class="christmas-campaign-card"><summary>Karácsonyi nyereményjáték – részletek</summary>
-        <p>Közösségi felületeinken összesen 2 egyedi, MP4 formátumú dalt sorsolunk ki 2 szerencsés nyertesnek – fejenként 1 dalt.</p>
-        <p>Sorsolás: 2026. december 22. A nyertesek karácsony estig, december 24-ig megkapják a dalukat.</p>
-        <p>A részvétel részleteit keresd a közösségi oldalainkon.</p>
-        <div class="christmas-campaign-socials">
-          <a class="christmas-campaign-link" href="https://www.facebook.com/profile.php?id=61584733553029" target="_blank" rel="noopener noreferrer">Facebook</a>
-          <a class="christmas-campaign-link" href="https://www.instagram.com/enzenem.hu/" target="_blank" rel="noopener noreferrer">Instagram</a>
-          <a class="christmas-campaign-link" href="https://www.tiktok.com/@enzenem.hu" target="_blank" rel="noopener noreferrer">TikTok</a>
-        </div>
-      </details>
     </aside>
    <section class="panel active" id="intro">
   <h2 class="gold-text">Bemutatkozás</h2>
 
-  <div class="human-note"><h3>A te történeted, emberi odafigyeléssel</h3><p>A történetedet, a dalszöveget, a saját alkotói elképzeléseink és a te kéréseid alapján készítjük. A zenei instrukciókat mi állítjuk össze és szerkesztjük, a legjobb zenei A.I. rendszerek segítségével, az elkészült változatokat meghallgatjuk és kiválasztjuk. A Stúdióban te irányítod a folyamatot, a dalod automatikusan készül.</p></div>
+  <div class="human-note">
+    <h3>Prémium – a te történeted, emberi odafigyeléssel</h3>
+    <p>A történeted és kéréseid alapján személyesen szerkesztjük a dalszöveget és a zenei instrukciókat, majd AI segítségével elkészítjük, meghallgatjuk és ellenőrizzük a két változatot. MP3, feliratos MP4 vagy WAV formátumban kapod meg őket, PDF-dalszöveggel.</p>
+    <h3>EnZenem Stúdió – alkoss saját dalt</h3>
+    <p>Te választod a témát, a stílust és az énekhangot. Hozhatsz saját szöveget vagy kérhetsz szerkeszthető AI-vázlatot. A dal emberi ellenőrzés nélkül, fizetés után általában pár perc alatt készül el. Két MP3-változatot kapsz, énekes dalnál egyszerű dalszöveg-PDF-fel.</p>
+  </div>
      <section class="for-who gold-text">
   <h2>Ez NEKED való, ha…</h2>
   <ul>
@@ -716,13 +711,13 @@ function stopVideo(btn) {
 
 
   <ul class="badges">
-    <li class="gold-text">Kézbesítés: <strong>48 óra</strong> (alap), akár <strong>24 órán</strong> vagy <strong>6 órán</strong> belül is! A 6 órás kézbesítési idő, csak reggel <strong>8:00 és este 20:00</strong> óra között leadott megrendelések esetén lehetséges!</li>
+    <li class="gold-text">Prémium kézbesítés: <strong>48 óra</strong> (alap), akár <strong>24 órán</strong> vagy <strong>6 órán</strong> belül is! A 6 órás kézbesítési idő, csak reggel <strong>8:00 és este 20:00</strong> óra között leadott megrendelések esetén lehetséges!</li>
     <li class="gold-text">Biztonságos fizetés: Visa / MasterCard – hivatalos VIVA WALLET <strong class="gold-text">VPOS</strong> terminál.</li>
     <li class="gold-text">Prémium: garantált, egyedi zeneszám és kézbesítési idő vagy <strong class="gold-text">100% pénzvisszatérítés!</strong></li>
-    <li class="gold-text">A két elkészült dalváltozatot és a PDF-dalszöveget <strong class="gold-text">email-ben</strong> kapod meg, amit a megrendelés fülön megadott email címre küldünk el!</li>
+    <li class="gold-text">A Prémium két dalváltozatát és a PDF-dalszöveget <strong class="gold-text">email-ben</strong> kapod meg, amit a megrendelés fülön megadott email címre küldünk el!</li>
     <li class="gold-text">Bejegyzett magyar vállalkozás!</li>
     <li class="gold-text"><strong class="gold-text">SSL tanúsítványos weboldal.</strong></li>
-    <li class="gold-text">🎵 A dalok hossza általában <strong>2–4 perc</strong>, a választott stílustól és a megadott <em>Leírás</em> részletességétől függően.</li>
+    <li class="gold-text">🎵 A Prémium dalok hossza általában <strong>2–4 perc</strong>, a választott stílustól és a megadott <em>Leírás</em> részletességétől függően.</li>
   </ul>
 
   
@@ -882,36 +877,36 @@ function stopVideo(btn) {
     <section class="panel" id="pricing">
       <h2 class="gold-text">Árak &amp; Csomagok</h2><div id="songCompare">
 <div class="choices">
-<a href="/azonnali"><small><span class="zh">TE ALKOTSZ</span><span class="ze">CREATE IT YOURSELF</span></small><strong>EnZenem Stúdió</strong><span class="zh">Alkosd meg a saját dalod AI segítségével.</span><span class="ze">Create your own song with AI.</span><b>3 500 Ft</b><em><span class="zh">Dalalkotás</span><span class="ze">Open Studio</span> →</em></a>
-<a href="#order" data-jump="order"><small><span class="zh">RÁNK BÍZOD</span><span class="ze">LEAVE IT TO US</span></small><strong><span class="zh">Prémium</span><span class="ze">Premium</span></strong><span class="zh">Egyedi dalkészítés, személyes odafigyeléssel.</span><span class="ze">A bespoke song with a personal touch.</span><b><span class="zh">7 500 Ft-tól</span><span class="ze">From 7 500 Ft</span></b><em><span class="zh">Megrendelem</span><span class="ze">Order now</span> →</em></a>
+<a href="/azonnali"><small><span class="zh">TE ALKOTSZ</span><span class="ze">CREATE IT YOURSELF</span></small><strong>EnZenem Stúdió</strong><span class="zh">Alkosd meg a saját dalod AI segítségével.</span><span class="ze">Create your own song with AI.</span><b>4 200 Ft</b><em><span class="zh">Dalalkotás</span><span class="ze">Open Studio</span> →</em></a>
+<a href="#order" data-jump="order"><small><span class="zh">RÁNK BÍZOD</span><span class="ze">LEAVE IT TO US</span></small><strong><span class="zh">Prémium</span><span class="ze">Premium</span></strong><span class="zh">Egyedi dalkészítés, személyes odafigyeléssel.</span><span class="ze">A bespoke song with a personal touch.</span><b><span class="zh">9 000 Ft-tól</span><span class="ze">From 9 000 Ft</span></b><em><span class="zh">Megrendelem</span><span class="ze">Order now</span> →</em></a>
 </div>
 <table><thead><tr><th><span class="zh">Mit kapsz?</span><span class="ze">Included</span></th><th>Stúdió</th><th><span class="zh">Prémium</span><span class="ze">Premium</span></th></tr></thead><tbody><tr><th scope="row"><span class="zh">Két dalváltozat</span><span class="ze">Two versions</span></th><td><strong aria-hidden="true">✓</strong><span class="reader"><span class="zh">Igen</span><span class="ze">Yes</span></span></td><td><strong aria-hidden="true">✓</strong><span class="reader"><span class="zh">Igen</span><span class="ze">Yes</span></span></td></tr><tr><th scope="row"><span class="zh">Dalszöveg</span><span class="ze">Lyrics</span></th><td><span class="zh">Saját vagy AI</span><span class="ze">Your own or AI</span></td><td><span class="zh">Gyakorlott dalszövegíró</span><span class="ze">Experienced lyricist</span></td></tr><tr><th scope="row"><span class="zh">Zene</span><span class="ze">Music</span></th><td>AI</td><td><span class="zh">Alkotói csapat + AI</span><span class="ze">Creative team + AI</span></td></tr><tr><th scope="row"><span class="zh">Hangzás</span><span class="ze">Sound</span></th><td><span class="zh">Jó minőségű AI-zene</span><span class="ze">Good quality AI music</span></td><td><span class="zh">Profi hangzás</span><span class="ze">Professional sound</span></td></tr><tr><th scope="row"><span class="zh">Kiejtés</span><span class="ze">Pronunciation</span></th><td><span class="zh">Előfordulhat kiejtési hiba</span><span class="ze">Words may be mispronounced</span></td><td><span class="zh">Ellenőrizzük és javítjuk</span><span class="ze">Checked and corrected by our team</span></td></tr><tr><th scope="row"><span class="zh">Emberi ellenőrzés</span><span class="ze">Human review</span></th><td><strong aria-hidden="true">×</strong><span class="reader"><span class="zh">Nem</span><span class="ze">No</span></span></td><td><strong aria-hidden="true">✓</strong><span class="reader"><span class="zh">Igen</span><span class="ze">Yes</span></span></td></tr><tr><th scope="row">MP3</th><td><strong aria-hidden="true">✓</strong><span class="reader"><span class="zh">Igen</span><span class="ze">Yes</span></span></td><td><strong aria-hidden="true">✓</strong><span class="reader"><span class="zh">Igen</span><span class="ze">Yes</span></span></td></tr><tr><th scope="row"><span class="zh">Feliratos MP4</span><span class="ze">Lyric video · MP4</span></th><td><strong aria-hidden="true">×</strong><span class="reader"><span class="zh">Nem</span><span class="ze">No</span></span></td><td><strong aria-hidden="true">✓</strong><span class="reader"><span class="zh">Igen</span><span class="ze">Yes</span></span></td></tr><tr><th scope="row"><span class="zh">Stúdióminőségű WAV</span><span class="ze">Studio WAV</span></th><td><strong aria-hidden="true">×</strong><span class="reader"><span class="zh">Nem</span><span class="ze">No</span></span></td><td><strong aria-hidden="true">✓</strong><span class="reader"><span class="zh">Igen</span><span class="ze">Yes</span></span></td></tr><tr><th scope="row"><span class="zh">Dalszöveg PDF</span><span class="ze">Lyrics PDF</span></th><td><span class="zh">Egyszerű</span><span class="ze">Simple</span></td><td><span class="zh">Képeslap stílusú</span><span class="ze">Gift design</span></td></tr><tr><th scope="row"><span class="zh">Elkészítési idő</span><span class="ze">Delivery time</span></th><td><span class="zh">Fizetés után pár perc</span><span class="ze">A few minutes after payment</span></td><td><span class="zh">6 / 24 / 48 óra</span><span class="ze">6 / 24 / 48 h</span></td></tr><tr><th scope="row"><span class="zh">100% pénzvisszafizetési garancia¹</span><span class="ze">100% money-back guarantee¹</span></th><td><strong aria-hidden="true">×</strong><span class="reader"><span class="zh">Nem</span><span class="ze">No</span></span></td><td><strong aria-hidden="true">✓</strong><span class="reader"><span class="zh">Igen</span><span class="ze">Yes</span></span></td></tr></tbody></table>
 <p><span class="zh"><strong>Fontos, hogy egy különleges név szépen szóljon?</strong> A Prémium csomagban mindkét dalváltozatot végighallgatjuk. Ha egy szó furcsán hangzik, a jelentést megőrizve átírjuk a sort, majd újra meghallgatjuk.</span><span class="ze"><strong>Want a special name to sound just right?</strong> With Premium, we listen to both versions from start to finish. If a word sounds off, we rephrase the line without changing its meaning and listen again.</span></p>
 <p><span class="zh">A Prémium csomagban egy formátumot választhatsz. A 24 és 6 órás kézbesítés feláras. A Stúdióban mindkét MP3-at letöltheted 14 napig. Dalszöveg énekes dalhoz jár. A szerencsekerék a Stúdió és a Prémium aktuális árából is enged.</span><span class="ze">Choose one Premium format. 24 h and 6 h delivery cost extra. Download both Studio MP3s for 14 days. Lyrics are for vocal songs. Wheel discounts apply to both Studio and Premium, including promotional prices.</span></p>
 <p><span class="zh">¹ Ha a Prémium dal nem a megrendelésed szerint készül el vagy lekéssük a vállalt határidőt, a teljes díjat visszatérítjük. Törvényes jogaid mindkét szolgáltatásnál megmaradnak.</span><span class="ze">¹ Full Premium refund for a song that differs from the agreed order or misses the agreed deadline. Your statutory rights apply to both services.</span> <a href="/aszf.html#studio"><span class="zh">Részletek</span><span class="ze">Terms</span></a></p>
 <h3><span class="zh">Prémium · Válassz formátumot</span><span class="ze">Premium · Choose a format</span></h3></div>
-      <div class="promo-banner"><span class="gold-text">Karácsonyi akció – 50% kedvezmény</span></div>
-      <p class="gold-text">Az 50%-os csomagkedvezmény visszavonásig érvényes. A gyorsított kézbesítés felára külön fizetendő.</p>
+      <div class="promo-banner"><span class="gold-text">Akció – 40% kedvezmény</span></div>
+      <p class="gold-text">A 40%-os Stúdió- és Prémium csomagkedvezmény visszavonásig érvényes. A gyorsított kézbesítés felára külön fizetendő.</p>
       <div class="cards">
         <div class="card package" data-package="mp3">
           <h3 class="gold-text">MP3</h3><p class="bundle-included">2 dalváltozat + PDF-dalszöveg</p>
           <p class="gold-text">Magas minőségű, univerzális zenei formátum. Minden eszközön lejátszható.</p>
           <p class="price gold-text">Alap csomag</p>
-          <p class="gold-text"><span class="old-price gold-text">15 000 Ft</span> → <span class="new-price gold-text">7 500 Ft</span><br/><span class="promo-note gold-text">Akció — 50%</span></p>
+          <p class="gold-text"><span class="old-price gold-text">15 000 Ft</span> → <span class="new-price gold-text">9 000 Ft</span><br/><span class="promo-note gold-text">Akció — 40%</span></p>
           <button type="button" class="song-package-button">Megrendelés</button>
         </div>
         <div class="card package" data-package="mp4">
           <h3 class="gold-text">MP4</h3><p class="bundle-included">2 dalváltozat + PDF-dalszöveg</p>
           <p class="gold-text">Egyszerű, ízléses, statikus <em class="gold-text">videóklip</em> a zenéhez, felirattal.</p>
           <p class="price gold-text">Videó csomag</p>
-          <p class="gold-text"><span class="old-price gold-text">30 000 Ft</span> → <span class="new-price gold-text">15 000 Ft</span><br/><span class="promo-note gold-text">Akció — 50%</span></p>
+          <p class="gold-text"><span class="old-price gold-text">30 000 Ft</span> → <span class="new-price gold-text">18 000 Ft</span><br/><span class="promo-note gold-text">Akció — 40%</span></p>
           <button type="button" class="song-package-button">Megrendelés</button>
         </div>
         <div class="card package" data-package="wav">
           <h3 class="gold-text">WAV</h3><p class="bundle-included">2 dalváltozat + PDF-dalszöveg</p>
           <p class="gold-text">Stúdióminőség, veszteségmentes hang. Ajánlott hangtechnikához.</p>
           <p class="price gold-text">Prémium csomag</p>
-          <p class="gold-text"><span class="old-price gold-text">50 000 Ft</span> → <span class="new-price gold-text">25 000 Ft</span><br/><span class="promo-note gold-text">Akció — 50%</span></p>
+          <p class="gold-text"><span class="old-price gold-text">50 000 Ft</span> → <span class="new-price gold-text">30 000 Ft</span><br/><span class="promo-note gold-text">Akció — 40%</span></p>
           <button type="button" class="song-package-button">Megrendelés</button>
         </div>
       </div>
@@ -985,15 +980,15 @@ function stopVideo(btn) {
 
     <section class="panel" id="order">
       <h2 class="gold-text">Megrendelés</h2><div class="order-included"><strong>Két dal egy áráért + dalszöveg PDF-ben</strong><p>A csomagár mindkét változatot és a PDF-et tartalmazza. Csak a formátumot és a kézbesítési időt kell kiválasztanod.</p></div>
-      <p class="gold-text">Karácsonyi akció: a csomagárak 50% kedvezményt tartalmaznak, visszavonásig. A fizetendő végösszeg a kiválasztott kézbesítési felárral együtt jelenik meg a Megrendelés gombon.</p>
+      <p class="gold-text">Akció: a csomagárak 40% kedvezményt tartalmaznak, visszavonásig. A fizetendő végösszeg a kiválasztott kézbesítési felárral együtt jelenik meg a Megrendelés gombon.</p>
       <form class="form" id="orderForm">
         <input autocomplete="off" name="_hp" style="display:none" tabindex="-1" type="text"/>
         <div class="grid">
         <label class="gold-text">Csomag (fizetés bankkártyával: Visa vagy MasterCard)
   <strong id="wheelTop" style="display:block;color:#ffdb89" aria-live="polite"></strong><select name="package" required>
-    <option value="basic">Alap (MP3) – 7 500 Ft</option>
-    <option value="video">Videó csomag (MP4) – 15 000 Ft</option>
-    <option value="premium">Prémium (WAV) – 25 000 Ft</option>
+    <option value="basic">Alap (MP3) – 9 000 Ft</option>
+    <option value="video">Videó csomag (MP4) – 18 000 Ft</option>
+    <option value="premium">Prémium (WAV) – 30 000 Ft</option>
   </select>
 </label>
 <div class="delivery-options gold-text" role="group" aria-labelledby="delivery-heading" style="display:grid; gap:6px;">
@@ -1031,8 +1026,17 @@ function stopVideo(btn) {
     <input autocomplete="off" type="text" name="invoice_vat_number" placeholder="12345678-1-42">
   </label>
 </div>
-  <label class="gold-text full">Számlázási cím
-    <input autocomplete="billing street-address" type="text" name="invoice_address" required maxlength="300" placeholder="Irányítószám, város, utca, házszám">
+  <label class="gold-text">Irányítószám
+    <input autocomplete="billing postal-code" type="text" name="billing_postcode" required maxlength="20" placeholder="Pl. 1111">
+  </label>
+  <label class="gold-text">Település
+    <input autocomplete="billing address-level2" type="text" name="billing_city" required maxlength="80">
+  </label>
+  <label class="gold-text full">Utca, házszám, egyéb címadat
+    <input autocomplete="billing address-line1" type="text" name="billing_street" required maxlength="180">
+  </label>
+  <label class="gold-text full">Ország (csak külföldi címnél)
+    <input autocomplete="billing country-name" type="text" name="billing_country" maxlength="60" placeholder="Magyarországnál üresen hagyható">
   </label>
 
 <div class="two-col">
@@ -1398,9 +1402,9 @@ function stopVideo(btn) {
     <button class="primary" id="consentAccept"><span class="gold-text">Elfogadom</span></button>
   </div>
 
-  <link rel="stylesheet" href="video-clips.css?v=230">
+  <link rel="stylesheet" href="video-clips.css?v=20261224-sale">
   <script src="video-clips.js?v=20261109" defer></script>
-  <script src="script.js?v=menu3"></script>
+  <script src="script.js?v=20261224-sale"></script>
 
 <script src="/assets/novabot/novabot.js?v=menu3"></script>
 
@@ -1533,7 +1537,7 @@ initOrderChipPatch();
 
 
 
-<script src="/enzenem-generate.js?v=shared1"></script>
+<script src="/enzenem-generate.js?v=20261224-sale-billing"></script>
   
 <script>
 document.querySelectorAll('.vinyl-tabs .tab').forEach(btn=>{
@@ -1552,7 +1556,7 @@ document.querySelectorAll('.vinyl-tabs .tab').forEach(btn=>{
 <script src="style-picker.js?v=20261019"></script>
 
 
-<script src="i18n.js?v=guide3"></script>
+<script src="i18n.js?v=20261224-sale-billing"></script>
 
 <dialog id="song-finder" aria-labelledby="finder-title">
   <header><button type="button" class="finder-close">Bezárás ×</button></header>

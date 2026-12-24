@@ -39,7 +39,8 @@
       restore();
       if(this.spinning||token!==draw?.token)return false;
       if(draw&&draw.until<=Date.now()){this.forget();return false;}
-      if(draw)Object.assign(data,{wheelToken:draw.token,quotedTotal:this.quote(total)});
+      data.quotedTotal=this.quote(total);
+      if(draw)data.wheelToken=draw.token;
       return true;
     }
   };

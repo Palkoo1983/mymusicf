@@ -10,7 +10,7 @@ import {normalizeOrderForPayment,validateVivaTransaction} from '../paymentSecuri
 
 const id='9876543210987654',tx='aaaaaaaa-1234-5678-abcd-012345678901';
 const song=normalizeInstant({buyer:'Teszt Elek',address:'1111 Budapest, Próba út 1.',email:'p@example.org',title:'Fény',styles:'pop',vocal:'female',lyrics:'[Chorus]\nŐrizz meg!',approved:true,consent:true,price:1,voiceId:'x'});
-const ok=async args=>validateVivaTransaction({orderCode:id,statusId:'F',amount:3500,currencyCode:348},args);
+const ok=async args=>validateVivaTransaction({orderCode:id,statusId:'F',amount:4200,currencyCode:348},args);
 function setup(t){
  const root=fs.mkdtempSync(path.join(os.tmpdir(),'enz-test-'));
  t.after(()=>fs.rmSync(root,{recursive:true,force:true}));
@@ -24,7 +24,7 @@ function setup(t){
 }
 test('Render disk, no voice, no client price or manual bypass',()=>{
  assert.equal(dataRoot({RENDER:'true'}),path.resolve('/var/data'));
- assert.equal(price,3500);
+ assert.equal(price,4200);
  assert.throws(()=>normalizeOrderForPayment(song));
  assert.throws(()=>normalizeInstant({...song,vocal:'clone'}));
  assert.throws(()=>normalizeInstant({...song,lyrics:'é'.repeat(5001)}));
@@ -164,7 +164,7 @@ test('one verified payment, manual invoice only, separate notices, independent r
  assert.equal(created,0);assert.equal(starts,1);assert.equal(db.read(id).sent,true);
  assert.ok(sent.every(m=>!m.attachments));
  const owner=sent.find(m=>m.to==='info@enzenem.hu');
- for(const field of [song.buyer,song.address,song.email,id,'3500','NAV'])assert.ok(owner.html.includes(field));
+ for(const field of [song.buyer,song.address,song.email,id,'4200','NAV'])assert.ok(owner.html.includes(field));
  assert.ok(!owner.html.includes(row.token));
  const buyer=sent.filter(m=>m.to===song.email);
  assert.ok(buyer.every(m=>m.html.includes(row.token)&&!m.html.includes(song.address)));
@@ -230,7 +230,7 @@ test('paid retry until success, stale tabs, duplicates, restart and single recei
  assert.equal(x.starts(),3);
  const final=x.db.read(id);
  assert.equal(final.state,'ready');assert.deepEqual(final.song,first.song);
- assert.equal(final.transactionId,tx);assert.equal(final.amount,3500);
+ assert.equal(final.transactionId,tx);assert.equal(final.amount,4200);
  assert.equal(jobs.retry(id,token,second.retryKey),false);
  assert.deepEqual(x.notes,['confirmed','owner','attention','retryable','ready']);
 });
@@ -354,7 +354,7 @@ test('live recovery: two simultaneous customers, duplicate payment and no cross-
  const other='9876543210987655',tx2='b'+tx.slice(1),starts=[],emails=[];
  let release;const hold=new Promise(r=>release=r);
  const apiOverride={async start(s){starts.push(s.title);if(s.title===song.title)await hold;return s.title;},async status(key){return [key+'1',key+'2'];}};
- const svc=registerInstant(app,{env,apiOverride,limit:()=>true,verify:async a=>validateVivaTransaction({orderCode:a.transactionId===tx?id:other,statusId:'F',amount:3500,currencyCode:348},a),
+ const svc=registerInstant(app,{env,apiOverride,limit:()=>true,verify:async a=>validateVivaTransaction({orderCode:a.transactionId===tx?id:other,statusId:'F',amount:4200,currencyCode:348},a),
    notify:async(row,kind)=>emails.push([row.id,row.song.email,kind])});
  assert.equal(routes['/api/instant/viva'],undefined);
  const a=svc.create(id,song).split('.')[1],b=svc.create(other,{...song,email:'b@example.org',title:'Kék',lyrics:'Másik'}).split('.')[1];

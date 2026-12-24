@@ -1,6 +1,6 @@
 import {readFileSync} from 'node:fs';
 import {englishTemplate} from './studioEnglish.js';
-import {studioPrice,checkoutAmount,reserve,sectors} from './wheel.js';
+import {studioPrice,checkoutAmount,reserve,sectors,priceVersion,storedCheckoutAmount} from './wheel.js';
 import {lyricBudget} from './lyricBudget.js';
 import {lyricsPDF} from './songDocuments.js';
 import {randomBytes} from 'node:crypto';
@@ -11,7 +11,8 @@ import {provider,writeLyrics} from './instantApi.js';
 export const price=studioPrice;
 function validPrice(row){
   const percent=row.percent??0;
-  return (percent===0||sectors.includes(percent))&&row.amount===checkoutAmount({package:'instant'},percent);
+  try{return (percent===0||sectors.includes(percent))&&row.amount===storedCheckoutAmount({package:'instant'},percent,row.priceVersion);}
+  catch{return false;}
 }
 const day=86400000;
 function deadline(row){return (row.downloadStart||row.paidAt)+14*day;}
@@ -28,7 +29,7 @@ export function engine(db,api,verify,notify,now=Date.now){
   const active=new Set();
   function create(id,song,budgetRef,percent=0){
     if(db.read(id)) throw Error('duplicate');
-    return db.put({id,song,budgetRef,token:randomBytes(32).toString('hex'),state:'waiting',amount:checkoutAmount({package:'instant'},percent),percent,created:now()});
+    return db.put({id,song,budgetRef,token:randomBytes(32).toString('hex'),state:'waiting',amount:checkoutAmount({package:'instant'},percent),priceVersion,percent,created:now()});
   }
   async function paid(id,transactionId){
     const row=db.read(id);

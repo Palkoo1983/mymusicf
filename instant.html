@@ -35,6 +35,7 @@ button.secondary{color:var(--silver);background:transparent;border-color:var(--l
 #chips{display:flex;flex-wrap:wrap;gap:7px;margin:12px 0}
 #chips button{font-size:13px;width:auto;border-radius:22px;padding:6px 12px;color:#f1f5fb;background:#283749;border-color:#586779;font-weight:500}
 label{display:block;margin:14px 0 6px;font-weight:600}
+.billing-row{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2fr);gap:10px}.billing-row>*{min-width:0}
 textarea{resize:vertical;line-height:1.55}input[type=checkbox]{width:auto;accent-color:var(--silver)}
 #note,#hint{color:var(--silver);white-space:pre-line;margin-top:10px}
 #words,#story,#final{margin-top:16px}#buy,#write,#next{margin-top:14px}
@@ -105,6 +106,7 @@ progress::-moz-progress-bar{background:var(--metal)}
 <main>
 <header><a href="/#menu"><i class="disc" aria-hidden="true"></i><span>EnZenem <em>Stúdió</em></span></a><span id="badge">Stúdió betöltése…</span></header>
 <a href="/#menu" style="display:inline-block;padding:10px 16px;border:1px solid #8797aa;border-radius:22px;margin:6px 0 12px;color:#e4ebf6;text-decoration:none">← Vissza a főoldalra</a>
+<p id="saleInfo" class="muted"><span>Akció – 40% kedvezmény · 7 000 Ft helyett 4 200 Ft, visszavonásig.</span></p>
 <div id="spinInfo" aria-live="polite" style="margin-bottom:10px;color:#d0e7ff"></div>
 <button type="button" class="secondary" id="restart">＋ Új dal az elejétől</button>
 <small id="resetNotice" role="status" hidden></small>
@@ -141,7 +143,7 @@ progress::-moz-progress-bar{background:var(--metal)}
 <div id="final">
 <small id="lengthInfo" style="color:var(--silver);margin-bottom:6px">A dal hossza a szöveghez igazodik, legfeljebb 6 percet kérünk.</small>
 <small id="lengthAdvice" hidden>Ennyi szöveg és hangszeres rész hat percben is szűkös lehet. Ha fontos a nyugodt tempó és a teljes lezárás, érdemes rövidítened.</small>
-<small id="editorPrice">Két dalváltozat · MP3 · 3 500 Ft</small>
+<small id="editorPrice">Két dalváltozat · MP3 · 4 200 Ft</small>
 <label><input type="checkbox" required id="approved"> <span id="approval">Jóváhagyom a dalszöveget és a beállításokat, a megadott tartalmat jogosult vagyok használni.</span></label>
 <button id="next" type="submit">Tovább a fizetéshez →</button>
 </div></div>
@@ -149,10 +151,15 @@ progress::-moz-progress-bar{background:var(--metal)}
 <h2 id="songTitle"></h2>
 <p id="selection"></p>
 <details id="review"><summary>Jóváhagyott dalszöveg</summary><div id="copyText" style="white-space:pre-wrap;overflow-wrap:anywhere"></div></details>
-<p class="row"><span id="reviewLength">Két dalváltozat · MP3</span><b id="billPrice">3 500 Ft</b></p>
+<p class="row"><span id="reviewLength">Két dalváltozat · MP3</span><b id="billPrice">4 200 Ft</b></p>
 <div id="billing" hidden>
 <label for="buyer">Számlázási név</label><input id="buyer" maxlength="100" autocomplete="name">
-<label for="address">Számlázási cím</label><input id="address" maxlength="180" placeholder="Irányítószám, település, utca, házszám" autocomplete="billing street-address">
+<div class="billing-row">
+<div><label for="billing_postcode">Irányítószám</label><input id="billing_postcode" name="billing_postcode" maxlength="20" placeholder="Pl. 1111" autocomplete="billing postal-code"></div>
+<div><label for="billing_city">Település</label><input id="billing_city" name="billing_city" maxlength="80" autocomplete="billing address-level2"></div>
+</div>
+<label for="billing_street">Utca, házszám, egyéb címadat</label><input id="billing_street" name="billing_street" maxlength="180" autocomplete="billing address-line1">
+<label for="billing_country">Ország (csak külföldi címnél)</label><input id="billing_country" name="billing_country" maxlength="60" placeholder="Magyarországnál üresen hagyható" autocomplete="billing country-name">
 <label for="email">E-mail-cím a dalhoz és a számlához</label><input type="email" id="email" maxlength="254" autocomplete="email">
 <p>Fizetés után általában 10 percen belül elkészül mindkét dalváltozat. A dalt AI készíti emberi ellenőrzés nélkül, ezért az énekben előfordulhat kiejtési hiba. Mindkét MP3 és énekes dalnál az egyszerű dalszöveg-PDF a készítés kezdetétől 14 napig tölthető le. A Prémium önkéntes garanciája itt nem jár. Hibás teljesítés esetén a törvényes jogaid megmaradnak.</p>
 <label><input type="checkbox" id="consent"> Elfogadom az <a href="/aszf.html#studio" target="_blank" rel="noopener">ÁSZF-et</a>, és megismertem az <a href="/adatkezeles.html#studio" target="_blank" rel="noopener">adatkezelési tájékoztatót</a>.</label>
@@ -160,7 +167,7 @@ progress::-moz-progress-bar{background:var(--metal)}
 <label><input type="checkbox" id="remember"> A daloldal linkjének megjegyzése ezen a saját eszközön. Közös gépen hagyd üresen.</label>
 </div>
 <small id="payInfo">Ez a fizetés bemutatója. Nincs szükség bankkártyára, és nem vonunk le pénzt.</small>
-<button id="buy" type="submit">Próbafizetés · 3 500 Ft</button>
+<button id="buy" type="submit">Próbafizetés · 4 200 Ft</button>
 </div>
 <div id="note" role="status"></div>
 </div>
@@ -168,7 +175,7 @@ progress::-moz-progress-bar{background:var(--metal)}
 </form>
 <section id="past" hidden><h2>Korábbi dalaim</h2><p>Ezen a böngészőn indított rendeléseid. Másik készüléken az e-mailben kapott személyes linkkel nyithatod meg őket.</p><div id="orders"></div><button id="forget" class="secondary" type="button">Mentett linkek törlése ezen az eszközön</button></section>
 </main>
-<script src="/wheel-state.js?v=1"></script>
+<script src="/wheel-state.js?v=2"></script>
 <script src="/draft-versions.js?v=1"></script>
 <script type="module">
 import {planSong} from '/songLength.js';
@@ -206,7 +213,7 @@ function showPrice(){
   if(!live||$('buy').disabled)return;
   const w=window.EnzWheel;
   if(!w){$('buy').disabled=true;$('note').textContent=english?'Reload to check the price.':'Frissítsd az oldalt az ár ellenőrzéséhez.';return;}
-  const price=w.quote(3500).toLocaleString(english?'en-GB':'hu-HU')+(english?' HUF':' Ft');
+  const price=w.quote(4200).toLocaleString(english?'en-GB':'hu-HU')+(english?' HUF':' Ft');
   $('spinInfo').textContent=w.percent?(english?'Wheel discount':'Szerencsekerék')+' · −'+w.percent+'% · '+price+' · '+(english?'valid until ':'érvényes ')+new Date(w.current.until).toLocaleTimeString(english?'en-GB':'hu-HU',{hour:'2-digit',minute:'2-digit'})+(english?'':'-ig'):w.expired?(english?'Discount no longer available. Check the total.':'A kedvezmény már nem aktív. Ellenőrizd a végösszeget!'):'';
   $('badge').textContent='MP3 · '+price;
   $('billPrice').textContent=price;
@@ -433,7 +440,7 @@ function render(){
   approvedSong=null;
   $('approved').checked=false;
   $('checkout').hidden=true;
-  $('buyer').required=$('address').required=$('email').required=$('immediate').required=$('consent').required=false;
+  $('buyer').required=$('billing_postcode').required=$('billing_city').required=$('billing_street').required=$('email').required=$('immediate').required=$('consent').required=false;
   $('immediate').checked=$('consent').checked=false;
   $('approval').textContent=inst?'Jóváhagyom a hangszeres dal beállításait.':'Jóváhagyom a dalszöveget és a beállításokat, a megadott tartalmat jogosult vagyok használni.';
   $('note').textContent='';
@@ -471,9 +478,18 @@ function render(){
 }
 $('back').onclick=()=>{if(approvedSong){render();return;}step=step===5&&instrumental()?3:Math.max(0,step-1);render();};
 $('studio').oninput=e=>{if(!approvedSong&&e.target.id!=='approved')$('approved').checked=false;update();};
+$('billing_country').oninput=()=>{ $('billing_postcode').required=live&&!!approvedSong&&!$('billing_country').value.trim(); };
 async function post(path,body){
   const res=await fetch(path,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
-  if(res.status===409&&body.wheelToken){window.EnzWheel.forget(body.wheelToken);throw Error('expired');}
+  if(res.status===409){
+    const info=await res.json().catch(()=>({}));
+    if(info.code==='PRICE_CHANGED')throw Error('price-changed');
+    if(body.wheelToken&&info.code==='DRAW_INVALID'){window.EnzWheel.forget(body.wheelToken);throw Error('expired');}
+  }
+  if(res.status===400&&path==='/api/payment/create'){
+    const failure=await res.json().catch(()=>({}));
+    if(/^(Add meg a teljes számlázási címet|Enter your full billing address)/.test(failure.message||''))throw Error(failure.message);
+  }
   if(!res.ok)throw Error(res.status===429?'Most túl sok a kérés. Próbáld később.':'A kérés nem sikerült. A szöveged megmaradt.');
   return res.json();
 }
@@ -511,7 +527,8 @@ $('studio').onsubmit=async e=>{
     $('editor').hidden=true;
     $('checkout').hidden=false;
     $('billing').hidden=!live;
-    $('buyer').required=$('address').required=$('email').required=$('immediate').required=$('consent').required=live;
+    $('buyer').required=$('billing_city').required=$('billing_street').required=$('email').required=$('immediate').required=$('consent').required=live;
+    $('billing_postcode').required=live&&!$('billing_country').value.trim();
     $('question').textContent='Rendelés és fizetés';
     $('step').textContent='Fizetés';
     $('lead').textContent='Ellenőrizd a rendelésedet. A Vissza gombbal még módosíthatod a dalt.';
@@ -537,16 +554,19 @@ $('studio').onsubmit=async e=>{
     return;
   }
   const quote={ui_language:english?'en':'hu'};
-  if(!window.EnzWheel.attach(quote,3500)){showPrice();return;}
+  if(!window.EnzWheel.attach(quote,4200)){showPrice();return;}
     $('restart').disabled=$('back').disabled=$('buy').disabled=true;
   try{
-    const r=await post('/api/payment/create',{...song,...quote,package:'instant',terms:'2026-12-16',immediate:$('immediate').checked,buyer:$('buyer').value,address:$('address').value,email:$('email').value,consent:$('consent').checked,approved:$('approved').checked});
-    if(!r.ticket||r.total!==(quote.quotedTotal??3500))throw Error('Az adatellenőrzés sikertelen.');
+    const {readBillingFields,formatBillingAddress}=await import('/billingAddress.js?v=1');
+    const billing=readBillingFields($('studio'));
+    const address=formatBillingAddress(billing,180,english?'en':'hu');
+    const r=await post('/api/payment/create',{...song,...quote,package:'instant',terms:'2026-12-16',immediate:$('immediate').checked,buyer:$('buyer').value,address,...billing,email:$('email').value,consent:$('consent').checked,approved:$('approved').checked});
+    if(!r.ticket||r.total!==(quote.quotedTotal??4200))throw Error('Az adatellenőrzés sikertelen.');
     try{($('remember').checked?localStorage:sessionStorage).setItem('instant-'+r.ticket.split('.')[0],r.ticket);}catch{}
     try{sessionStorage.setItem('checkoutId',r.ticket.split('.')[0]);}catch{}
     if(quote.wheelToken)window.EnzWheel.forget(quote.wheelToken);
     location.assign(r.payUrl);
-  }catch(e){$('note').textContent='Nem sikerült elindítani a fizetést. Ellenőrizd az adatokat.';$('restart').disabled=$('back').disabled=$('buy').disabled=false;showPrice();}
+  }catch(e){$('note').textContent=e.message==='price-changed'?(english?'The price has changed. Reload the page; no payment was started.':'Az ár megváltozott. Frissítsd az oldalt! Fizetés nem indult.'):/^(Add meg a teljes számlázási címet|Enter your full billing address)/.test(e.message)?e.message:(english?'Payment could not be started. Check your details.':'Nem sikerült elindítani a fizetést. Ellenőrizd az adatokat.');$('restart').disabled=$('back').disabled=$('buy').disabled=false;showPrice();}
 };
 async function status(ticket){
   songClock.stop();
@@ -738,7 +758,7 @@ async function init(){
   live=cfg.live===true;
   if(!live&&!cfg.preview)throw Error();
   if(live){
-    $('badge').textContent='MP3 · 3 500 Ft';
+    $('badge').textContent='MP3 · 4 200 Ft';
     if(!location.hash&&!location.search.includes('paid='))void previousOrders();
     const id=new URLSearchParams(location.search).get('paid');
     if(location.hash||id){

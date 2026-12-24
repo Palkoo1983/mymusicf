@@ -1,8 +1,10 @@
-export const PACKAGE_PRICES = Object.freeze({
-  basic: 7500,
-  video: 15000,
-  premium: 25000
-});
+// The standard offer is 40% off the published package list prices, until withdrawn.
+export const SALE_RATE = 40;
+export const PACKAGE_LIST_PRICES = Object.freeze({basic:15000,video:30000,premium:50000});
+export const PACKAGE_PRICES = Object.freeze(Object.fromEntries(
+  Object.entries(PACKAGE_LIST_PRICES).map(([name,amount])=>[name,Math.round(amount*(100-SALE_RATE)/100)])
+));
+export const LEGACY_PACKAGE_PRICES = Object.freeze({basic:7500,video:15000,premium:25000});
 
 export const DELIVERY_OPTIONS = Object.freeze({
   '0': { extra: 0, label: '48 óra (alap)' },
@@ -86,10 +88,10 @@ export function normalizeOrderForPayment(input = {}) {
 }
 
 /** A végösszeg kizárólag a szerver rögzített árlistájából származhat. */
-export function computeOrderTotal(order = {}) {
+export function computeOrderTotal(order = {}, prices = PACKAGE_PRICES) {
   const packageName = String(order.package || order.format || '').trim().toLowerCase();
   const deliveryKey = String(order.delivery_extra ?? '0').trim();
-  const base = PACKAGE_PRICES[packageName];
+  const base = prices[packageName];
   const delivery = DELIVERY_OPTIONS[deliveryKey];
 
   if (!Number.isInteger(base) || !delivery) {

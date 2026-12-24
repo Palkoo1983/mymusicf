@@ -1,10 +1,11 @@
 import {registerInstant,checkout} from './instant.js';
 import {normalizeInstant} from './instantApi.js';
+import {checkoutBillingInput} from './public/billingAddress.js';
 import {delivery} from './instantDelivery.js';
 import { registerStudio } from './studioApi.js';
 import { registerClipRoutes } from './clipQuotes.js';
 import { registerNovaChat } from './novaChat.js';
-import { registerWheel, reserve, checkoutAmount } from './wheel.js';
+import { registerWheel, reserve, quoteError, priceVersion, storedCheckoutAmount } from './wheel.js';
 import express from 'express';
 import cors from 'cors';
 import nodemailer from 'nodemailer';
@@ -418,7 +419,8 @@ app.post("/api/payment/create", async (req, res) => {
 
     let data;
     try {
-      data = req.body?.package==='instant' ? normalizeInstant(req.body) : normalizeOrderForPayment(req.body || {});
+      const billingInput=checkoutBillingInput(req.body || {});
+      data = billingInput.package==='instant' ? normalizeInstant(billingInput) : normalizeOrderForPayment(billingInput);
       if(data.package==='instant'){
         if(req.body.immediate!==true||req.body.terms!=='2026-12-16')return res.sendStatus(400);
         data.terms={version:req.body.terms,immediate:true,acknowledged:true,acceptedAt:Date.now()};
@@ -433,6 +435,10 @@ app.post("/api/payment/create", async (req, res) => {
     // ------ Ár kiszámítása (a saját szabályod szerint) ------
     const automatic=data.package==='instant';
     if(automatic&&!instant.live)return res.sendStatus(404);
+    const issue=quoteError(data);
+    if(issue) return res.status(409).json({code:issue,message:issue==='PRICE_CHANGED'
+      ?'Az ár megváltozott. Frissítsd az oldalt! Fizetés nem indult.'
+      :'A kedvezmény nem érvényes. Fizetés nem indult.'});
     reservation = automatic ? checkout(data,instant.live) : reserve(data);
     if (!reservation) return res.status(409).json({ code:'DRAW_INVALID', message:'A kedvezmény nem érvényes. Fizetés nem indult.' });
     const { total } = reservation;
@@ -492,7 +498,8 @@ app.post("/api/payment/create", async (req, res) => {
       ...data,
       __payment_order_code: orderCode,
       __wheel: reservation.percent,
-      __payment_amount: total
+      __payment_amount: total,
+      __price_version: priceVersion
     };
 
     // Rendelés adat elmentése (orderCode)
@@ -578,7 +585,7 @@ app.get("/api/payment/success", async (req, res) => {
 
   let expectedAmount;
   try {
-    expectedAmount = checkoutAmount(o, o.__wheel);
+    expectedAmount = storedCheckoutAmount(o, o.__wheel, o.__price_version);
   } catch (error) {
     console.warn('[PAYMENT VERIFY] Érvénytelen tárolt árparaméter:', error?.message || error);
     return res.status(400).send('A rendelés áradatai nem ellenőrizhetők. A rendelést nem továbbítottuk.');
@@ -622,6 +629,7 @@ app.get("/api/payment/success", async (req, res) => {
   o = { ...o };
   delete o.__payment_order_code;
   delete o.__payment_amount;
+  delete o.__price_version;
   try {
     const jobs=manualOrderEmails({o,orderCode,expectedAmount,adminEmail:ENV.TO_EMAIL || ENV.SMTP_USER,escapeHtml});
     if(!premium.confirm(orderCode,transactionId,jobs))return res.redirect('/?paid=success');

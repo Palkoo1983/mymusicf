@@ -4,7 +4,7 @@ html body main > .panel {
   text-align: left; line-height: 1.65;
 }
 html body main > .panel .gold-text,
-html body :is(.christmas-campaign, .seo-block, footer) .gold-text {
+html body :is(.sale-campaign, .seo-block, footer) .gold-text {
   background-image: none !important; background-clip: initial !important;
   -webkit-background-clip: initial !important; text-shadow: none !important;
   color: #f6f0e4 !important; -webkit-text-fill-color: #f6f0e4 !important;
@@ -109,8 +109,8 @@ html body #refs .embed .video { width: 100% !important; max-width: none !importa
 html body #refs .embed .video iframe { border-radius: 0; }
 html body #refs .embed p { align-self: stretch; margin: 0; padding: 16px; text-align: left !important; line-height: 1.5; font-weight: 600; color: #edcf83 !important; -webkit-text-fill-color: #edcf83 !important; }
 html body .bundle-hero { background: linear-gradient(145deg,#29241b,#111); border-color: #766137; border-radius: 18px; box-shadow: none; }
-html body .christmas-campaign-card { background: #191713; border-color: #665333; border-radius: 16px; box-shadow: none; }
-html body .christmas-campaign h2.gold-text { color: #edcf83 !important; -webkit-text-fill-color: #edcf83 !important; }
+html body .sale-campaign-card { background: #191713; border-color: #665333; border-radius: 16px; box-shadow: none; }
+html body .sale-campaign h2.gold-text { color: #edcf83 !important; -webkit-text-fill-color: #edcf83 !important; }
 html body .seo-block { box-sizing: border-box; padding: 24px !important; border: 1px solid #665333; border-radius: 16px; background: #171511; }
 html body .seo-block h2 { display: block; text-align: left !important; color: #edcf83 !important; -webkit-text-fill-color: #edcf83 !important; font-size: 22px; line-height: 1.4; }
 html body .seo-block p { display: block; margin-bottom: 0; }

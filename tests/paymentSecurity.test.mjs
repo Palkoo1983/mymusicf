@@ -24,9 +24,9 @@ const orderCode = '9827007426346074';
 
 test('a szerver a rögzített csomag- és kézbesítési árakból számol', () => {
   const expected = {
-    basic: [7500, 10500, 14000],
-    video: [15000, 18000, 21500],
-    premium: [25000, 28000, 31500]
+    basic: [9000, 12000, 15500],
+    video: [18000, 21000, 24500],
+    premium: [30000, 33000, 36500]
   };
   const deliveries = ['0', '3000', '6500'];
 
@@ -54,7 +54,7 @@ test('a manipulált vagy ismeretlen árparaméter elutasításra kerül', () => 
 
 test('a böngészőből küldött ár nem írhatja felül az akciós szerverárat', () => {
   const order = normalizeOrderForPayment({ ...validOrder, price: 1, total: 1, amount: 1 });
-  assert.equal(computeOrderTotal(order), 7500);
+  assert.equal(computeOrderTotal(order), 9000);
 });
 
 test('az új MP3-rendeléshez a korábbi 30%-os árú fizetés nem fogadható el', () => {
@@ -80,7 +80,7 @@ test('a kötelező rendelési adatok szerveroldalon is ellenőrzöttek', () => {
   });
   assert.equal(normalized.package, 'video');
   assert.equal(normalized.delivery_label, '24 óra (+3 000 Ft)');
-  assert.equal(computeOrderTotal(normalized), 18000);
+  assert.equal(computeOrderTotal(normalized), 21000);
 });
 
 test('a 16 számjegyű Viva orderCode szövegként, pontosságvesztés nélkül marad meg', async () => {

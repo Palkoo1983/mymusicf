@@ -11,7 +11,7 @@
 .human-note,.order-included{background:#18191f;border:1px solid #564a31;border-left:4px solid #ddba64;padding:22px;border-radius:12px;margin:18px 0 24px;line-height:1.7}
 .human-note h3,.order-included strong{color:#f5d88c}.human-note p,.order-included p{color:#eee9df!important;margin-bottom:0}
 .bundle-included{font-weight:750;color:#f5d88c!important;padding:10px 0;border-bottom:1px solid #66532f}
-.christmas-campaign{max-width:1080px;margin:0 auto 24px;align-items:start}.christmas-campaign summary{cursor:pointer;font-weight:700;color:#f5d88c;line-height:1.5}
+.sale-campaign{max-width:1080px;margin:0 auto 24px;align-items:start}.sale-campaign summary{cursor:pointer;font-weight:700;color:#f5d88c;line-height:1.5}
 #intro>p,#intro .human-note{max-width:860px}#intro .badges{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;line-height:1.6}
 .faq-q{line-height:1.5}.faq-a p{line-height:1.75;max-width:850px}
-@media(max-width:640px){.bundle-hero{margin:14px 10px 20px;padding:22px}.bundle-features{display:grid;grid-template-columns:1fr}.bundle-cta{display:block;text-align:center}.human-note,.order-included{padding:17px}#intro .badges{grid-template-columns:1fr}.christmas-campaign{margin-inline:10px}}
+@media(max-width:640px){.bundle-hero{margin:14px 10px 20px;padding:22px}.bundle-features{display:grid;grid-template-columns:1fr}.bundle-cta{display:block;text-align:center}.human-note,.order-included{padding:17px}#intro .badges{grid-template-columns:1fr}.sale-campaign{margin-inline:10px}}

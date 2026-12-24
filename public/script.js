@@ -450,9 +450,9 @@ document.addEventListener('DOMContentLoaded', () => {
 
   // Alapárak (Ft)
   const basePrices = {
-    basic: 7500,   // MP3 – 50% kedvezmény, visszavonásig
-    video: 15000,   // MP4
-    premium: 25000  // WAV
+    basic: 9000,   // MP3 – 40% kedvezmény, visszavonásig
+    video: 18000,   // MP4
+    premium: 30000  // WAV
   };
 
   const formatFt = (n) => (Number(n)||0).toLocaleString('hu-HU') + ' Ft';
@@ -469,14 +469,14 @@ document.addEventListener('DOMContentLoaded', () => {
     const top=document.getElementById('wheelTop');
     if(top)top.textContent=discount?(en?'With discount · ':'Kedvezménnyel · ')+formatFt(total)+discount:'';
     const show=n=>formatFt(wheel?.quote(n)??n)+discount;
-    const amounts=[7500,15000,25000];
-    const campaign=document.querySelector('.christmas-campaign-prices');
-    if(campaign)campaign.textContent=['MP3','MP4','WAV'].map((name,i)=>name+' · '+formatFt(wheel?.quote(amounts[i])??amounts[i])).join('  /  ')+discount;
+    const amounts=[basePrices.basic,basePrices.video,basePrices.premium];
+    const campaign=document.querySelector('.sale-campaign-prices');
+    if(campaign)campaign.textContent=[en?'Studio':'Stúdió',en?'Premium MP3':'Prémium MP3','MP4','WAV'].map((name,i)=>name+' · '+formatFt(wheel?.quote([4200,...amounts][i])??[4200,...amounts][i])).join('  /  ')+discount;
     document.querySelectorAll('#pricing .package .new-price').forEach((el,i)=>{if(amounts[i])el.textContent=show(amounts[i]);});
     const tags=document.querySelectorAll('#songCompare .choices b');
     if(tags.length===2){
-      tags[0].textContent=show(3500);
-      tags[1].textContent=(en?'From ':'')+formatFt(wheel?.quote(7500)??7500)+(en?'':'-tól')+discount;
+      tags[0].textContent=show(4200);
+      tags[1].textContent=(en?'From ':'')+formatFt(wheel?.quote(basePrices.basic)??basePrices.basic)+(en?'':'-tól')+discount;
     }
     for(const option of pkgSel.options){
       if(basePrices[option.value])option.textContent=({basic:'MP3',video:'MP4',premium:'WAV'})[option.value]+' – '+show(basePrices[option.value]);
