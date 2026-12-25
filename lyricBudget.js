@@ -6,6 +6,13 @@ import {save} from './studioDisk.js';
 const key=()=>randomBytes(24).toString('hex');
 const valid=s=>typeof s==='string'&&/^[a-f0-9]{48}$/.test(s);
 const lifetime=14*86400000;
+const finishReasons=new Set(['stop','length','content_filter','tool_calls','function_call','missing']);
+const validationMessages={
+  lyrics_length:['length','A dalszöveg hosszát most nem sikerült megfelelően beállítani.','The lyrics length could not be adjusted successfully.'],
+  lyrics_incomplete:['incomplete','A dalszöveg most nem készült el teljes egészében.','The lyrics could not be completed this time.'],
+  lyrics_duet:['duet','A duett szólamait most nem sikerült megfelelően elkülöníteni.','The duet vocal parts could not be separated correctly this time.'],
+  lyrics:['unavailable','A dalszöveg most nem készült el.','The lyrics could not be created this time.']
+};
 export function lyricBudget(root,scope,write){
   const name='__Host-EnzDraft'+scope;
   const dir=path.join(root,'lyric-budget',scope);
@@ -62,8 +69,21 @@ export function lyricBudget(root,scope,write){
       return res.json({lyrics,remaining:2-row.used,draft:row.draft});
     }catch(error){
       const reason=String(error?.message||'');
-      console.warn('[lyrics] failed',scope,/^(openai-\d{3}|lyrics_length|lyrics|field)$/.test(reason)?reason:'unavailable');
-      return res.status(502).json({error:'unavailable'});
+      const diagnostic={},details=error?.lyricsDiagnostic;
+      if(details&&typeof details==='object'){
+        if(Number.isSafeInteger(details.attempts)&&details.attempts>=0&&details.attempts<=3)diagnostic.attempts=details.attempts;
+        if(Number.isSafeInteger(details.characters)&&details.characters>=0&&details.characters<=100000)diagnostic.characters=details.characters;
+        diagnostic.finishReason=finishReasons.has(details.finishReason)?details.finishReason:'other';
+      }
+      const safeReason=/^(openai-\d{3}|lyrics_length|lyrics_incomplete|lyrics_duet|lyrics|field)$/.test(reason)?reason:'unavailable';
+      console.warn('[lyrics] failed',scope,safeReason,...(Object.keys(diagnostic).length?[JSON.stringify(diagnostic)]:[]));
+      const english=req.body?.ui_language==='en';
+      const validation=Object.hasOwn(validationMessages,reason)?validationMessages[reason]:null;
+      const message=validation?validation[english?2:1]+(english?
+        ' Please try again. This failed request did not use a lyrics version.':
+        ' Próbáld újra. A sikertelen kérés nem fogyasztott el szövegváltozatot.'):
+        (english?'The lyrics could not be created right now. Please try again later.':'Átmenetileg nem sikerült elkészíteni a dalszöveget. Próbáld újra később.');
+      return res.status(502).json({error:validation?.[0]||'unavailable',message});
     }
     finally{if(pending.get(id)===status.draft)pending.delete(id);}
   }

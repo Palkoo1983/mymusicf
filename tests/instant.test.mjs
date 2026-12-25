@@ -130,14 +130,15 @@ test('private link and download require correct token',async t=>{
  req.params.file='0';await get(req,res);assert.equal(result,404);
 });
 
-test('AI length guard revises short drafts and never truncates an overlong lyric',async()=>{
+test('AI length target revises short drafts, preserves complete variations and never truncates an overlong lyric',async()=>{
  let count=0;
  const reply=n=>Response.json({choices:[{finish_reason:'stop',message:{content:'ő'.repeat(n)}}]});
  const input={...song,brief:'Anyukámnak'};
  const result=await writeLyrics(input,{},async()=>reply(++count===1?196:2400));
  assert.equal(result.length,2400);
  assert.equal(count,2);
- await assert.rejects(writeLyrics(input,{},async()=>reply(3001)),/lyrics_length/);
+ assert.equal((await writeLyrics(input,{},async()=>reply(3001))).length,3001);
+ await assert.rejects(writeLyrics(input,{},async()=>reply(5001)),/lyrics_length/);
  for(const length of [2000,3000])assert.equal((await writeLyrics(input,{},async()=>reply(length))).length,length);
  assert.equal(normalizeInstant({...song,lyrics:'A saját dalom'}).lyrics,'A saját dalom');
 });

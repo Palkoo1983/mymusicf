@@ -339,7 +339,8 @@ async function generateText(input){
   if(!response.ok){
     if(response.status===409)throw Object.assign(Error(),{studioMessage:staleMessage});
     if(response.status===429)await syncBudget();
-    throw Object.assign(Error(),{studioMessage:!budget.remaining?'A két szövegírási lehetőség elfogyott.':response.status===429?'Kérjük, próbáld meg később.':'A szöveg most nem készült el. Próbáld újra.'});
+    const message=response.status===502&&typeof result.message==='string'&&result.message.length<=500?result.message:'A szöveg most nem készült el. Próbáld újra.';
+    throw Object.assign(Error(),{studioMessage:!budget.remaining?'A két szövegírási lehetőség elfogyott.':response.status===429?'Kérjük, próbáld meg később.':message});
   }
   if(restarting||!result.lyrics||result.draft!==budget.draft)throw Error('draft');
   budget={draft:result.draft,remaining:result.remaining};
